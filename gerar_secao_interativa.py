@@ -409,9 +409,9 @@ def amostrar_xy(xs, ys, s_vals, elevacao, corpos):
     # base do sill = topo da Serra Alta (contatos[1], mesmo plano de mergulho +
     # erosao usado pra desenhar essa camada) em vez de espessura fixa -- nunca
     # mais fino que ESPESSURA_MINIMA_SILL onde a Serra Alta fica rasa demais.
-    base_sill = np.minimum(contatos[1], terreno - ESPESSURA_MINIMA_SILL)
+    base_sill = np.minimum(contatos[2], terreno - ESPESSURA_MINIMA_SILL)   # soleira ate o topo da Irati
     for ch, _, _, grupo, _ in itx.CLASSES:
-        base = base_sill if grupo == "Soleira" else np.full_like(terreno, BASE_Z_ABSOLUTA)
+        base = base_sill if grupo == "Soleira" else contatos[-1]   # dique desce so ate o piso do bloco
         dados[ch] = banda_toself(dists, terreno, base, dentro.get(ch, np.zeros(len(xs), bool)))
     dados["terreno"] = (dists, terreno)
     dados["linha_mapa"] = (np.array([xs[0], xs[-1]]), np.array([ys[0], ys[-1]]))
@@ -526,7 +526,7 @@ def montar_fig_3d(tracados, elevacao, corpos, mx, my, mz):
         _vazio = np.zeros(len(xs), bool)
         dentro_sill = np.logical_or.reduce([_vazio] + [m for ch, m in dentro.items() if ch.split("_")[0] in ("soleira", "finger")])
         dentro_dique = np.logical_or.reduce([_vazio] + [m for ch, m in dentro.items() if ch.startswith("dique")])
-        base_sill = np.minimum(contatos[1], terreno - ESPESSURA_MINIMA_SILL)
+        base_sill = np.minimum(contatos[2], terreno - ESPESSURA_MINIMA_SILL)   # soleira ate o topo da Irati
         # "erase" do sedimentar: soleira ocupa terreno -> base (camadas acima somem); dique remove todas as camadas
         contatos = [np.where(dentro_dique, np.nan, np.where(dentro_sill, np.minimum(c, base_sill), c)) for c in contatos]
         for k, nome in enumerate(NOMES_CAMADAS):
