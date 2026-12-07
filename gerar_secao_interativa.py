@@ -323,6 +323,12 @@ def cobertura_bbox(vx, vy, cx, cy, fator=1.0):
     return lo, hi
 
 
+def base_bloco_km(linha, km):
+    """Cota do piso do bloco (base do Rio Bonito) a `km` do inicio da polilinha."""
+    q = linha.interpolate(km * 1000)
+    return float(Z_REF_TILT + TREND_A * (q.x - TREND_X0) + TREND_B * (q.y - TREND_Y0) - PROFUNDIDADE_CAMADAS[-1])
+
+
 def projetar_km(linha, itens, lim, ix=1, iy=2):
     """Itens (tuplas com x,y nas posicoes ix/iy) a menos de `lim` m da polilinha ->
     [(km ao longo da linha, item)]."""
@@ -929,7 +935,7 @@ def main():
     if estrutural_dados_secao or cprm_linhas:
         idx_estr_extra.append(len(fig.data))
         fig.add_trace(go.Scatter(
-            x=[], y=[], mode="lines", line=dict(color="#2563EB", width=2.4),
+            x=[], y=[], mode="lines", line=dict(color="#2563EB", width=1.8),
             name="Falha (CPRM)", showlegend=True, visible=False, hoverinfo="text", legendgroup="estrutural",
         ), row=1, col=2)
         idx_estr_extra.append(len(fig.data))
@@ -939,13 +945,13 @@ def main():
         ), row=1, col=2)
         idx_estrutural_risco = len(fig.data)
         fig.add_trace(go.Scatter(
-            x=[], y=[], mode="lines", line=dict(color="#000000", width=2.8),
+            x=[], y=[], mode="lines", line=dict(color="#000000", width=1.8),
             name="Falha (campo)", showlegend=True, visible=False,
             hoverinfo="text", legendgroup="estrutural",
         ), row=1, col=2)
         idx_estrutural_simbolo = len(fig.data)
         fig.add_trace(go.Scatter(
-            x=[], y=[], mode="lines", line=dict(color="#000000", width=1.8),
+            x=[], y=[], mode="lines", line=dict(color="#000000", width=1.6),
             showlegend=False, visible=False, hoverinfo="none", legendgroup="estrutural",
         ), row=1, col=2)
 
@@ -1075,22 +1081,28 @@ def main():
             falhas_campo = [(km, it[3]) for km, it in est]
             falhas_cprm = [(km, hv) for km, c, hv in cprm_b if c == 0]
             fraturas_cprm = [(km, hv) for km, c, hv in cprm_b if c == 1]
-            for pontos_b, cor_b, dash_b, larg_b, com_x in ((falhas_campo, "#000000", None, 2.4, True),
-                                                           (falhas_cprm, "#2563EB", None, 2.4, True),
+            for pontos_b, cor_b, dash_b, larg_b, com_x in ((falhas_campo, "#000000", None, 1.8, True),
+                                                           (falhas_cprm, "#2563EB", None, 1.8, True),
                                                            (fraturas_cprm, "#D81B73", "dash", 1.6, False)):
                 if not pontos_b:
                     continue
                 lx, ly = [], []
                 for km, _ in pontos_b:
-                    lx += [km, km, None]; ly += [-100, topo_em(km), None]
+                    lx += [km, km, None]; ly += [min(base_bloco_km(info["linha"], km), topo_em(km)), topo_em(km), None]
                 emp_cat["estrutura"].append(len(fig.data))
                 fig.add_trace(go.Scatter(x=lx, y=ly, mode="lines", line=dict(color=cor_b, width=larg_b, dash=dash_b),
                                          hoverinfo="skip", **ax))
                 if com_x:
                     emp_cat["estrutura"].append(len(fig.data))
-                    fig.add_trace(go.Scatter(x=[km for km, _ in pontos_b], y=[(topo_em(km) - 100) / 2 for km, _ in pontos_b],
-                                             mode="markers", marker=dict(symbol="x", size=10, color=cor_b),
+                    fig.add_trace(go.Scatter(x=[km for km, _ in pontos_b], y=[(topo_em(km) + min(base_bloco_km(info["linha"], km), topo_em(km))) / 2 for km, _ in pontos_b],
+                                             mode="markers", marker=dict(size=12, color=cor_b, opacity=0),
                                              hovertext=[h for _, h in pontos_b], hoverinfo="text", **ax))
+            if falhas_campo:
+                emp_cat["estrutura"].append(len(fig.data))
+                fig.add_trace(go.Scatter(
+                    x=[], y=[], mode="lines", line=dict(color="#000000", width=1.1), hoverinfo="skip",
+                    meta=dict(setas=[[float(km), min(base_bloco_km(info["linha"], km), topo_em(km)), topo_em(km)]
+                                     for km, _ in falhas_campo]), **ax))
             for cat, dados, tam in (("campo", campo_dados_secao, 7), ("geoq", geoq_dados_secao, 10)):
                 pts = projetar_km(info["linha"], dados, LIMIAR_PIN_FIXO_M)
                 if pts:
@@ -1218,7 +1230,9 @@ def main():
             return "[" + ",".join(out) + "]"
         com_cor = lambda it: "nome:%r,cor:%r,hover:%r" % (str(it[0]), it[3], it[4])
         cprm_js = "[" + ",".join("{x:%.3f,c:%d,hover:%r}" % (km, c, hv) for km, c, hv in cprm_cruzamentos(info["linha"])) + "]"
-        return ", fixa:1, cprm:" + cprm_js + ", lug:%s, campo:%s, geoq:%s, estr:%s" % (
+        base_js = ", base:[%s]" % ",".join(
+            "%.1f" % base_bloco_km(info["linha"], k) for k in np.linspace(0, info["linha"].length / 1000, 101))
+        return base_js + ", fixa:1, cprm:" + cprm_js + ", lug:%s, campo:%s, geoq:%s, estr:%s" % (
             lista(localidades_dados, 2000.0, lambda it: "nome:%r" % str(it[0])),
             lista(campo_dados_secao, LIMIAR_PIN_FIXO_M, com_cor),
             lista(geoq_dados_secao, LIMIAR_PIN_FIXO_M, com_cor),
@@ -1323,10 +1337,8 @@ def main():
         var IDX_ESTRUTURAL_RISCO = {idx_estrutural_risco};
         var IDX_ESTRUTURAL_SIMBOLO = {idx_estrutural_simbolo};
         var LIMIAR_ESTRUTURAL_M = 400;  // mesmo limiar apertado dos pontos de campo
-        var Y_MIN_SECAO = -100;  // fundo fixo do risco -- bate com o novo limite inferior do eixo (topo segue a topografia real)
-        var GAP_SIMBOLO_KM = 0.03;  // buffer/gap entre cada meia-seta e o risco vertical
-        var ALTURA_SIMBOLO_M = 55;  // variacao vertical (altura) de cada meia-seta, em metros
-        var OFFSET_SIMBOLO_M = 40;  // deslocamento vertical entre as duas metades (efeito "fatiado")
+        // piso do bloco (base do Rio Bonito): mesmo plano inclinado das camadas
+        var TREND = {{a: {TREND_A}, b: {TREND_B}, x0: {TREND_X0}, y0: {TREND_Y0}, z: {Z_REF_TILT}, prof: {PROFUNDIDADE_CAMADAS[-1]}}};
         var IDX_ANOTACAO_DIR0 = {idx_anotacao_dir0};
         var IDX_ANOTACAO_DIR1 = {idx_anotacao_dir1};
         var IDX_ANOTACOES_SUBTITULO = [0, 1];
@@ -1610,15 +1622,38 @@ def main():
         // risco) de (x,y0) a (x,y1), mais UMA farpa curta no head (lado
         // externo, longe do risco) formando a ponta -- sem farpa do lado de
         // dentro, pra nao ficar com a seta "cheia"/dobrada em cima da linha.
-        var LARGURA_FARPA_KM = 0.03, ALTURA_FARPA_M = 30;
-        function adicionarMeiaSeta(xs, ys, x, y0, y1, ladoFarpa) {{
-            if (xs.length > 0) {{ xs.push(NaN); ys.push(NaN); }}
-            xs.push(x, x); ys.push(y0, y1);
-            var dirYFarpa = (y1 > y0) ? -1 : 1;
-            xs.push(NaN, x, x + ladoFarpa * LARGURA_FARPA_KM);
-            ys.push(NaN, y1, y1 + dirYFarpa * ALTURA_FARPA_M);
+        // meia-seta com tamanho em PIXELS (convertido pela escala atual dos eixos), pra aparecer
+        // igual em qualquer exagero, linha de corte ou zoom
+        function escalaSecao() {{
+            var ax = gd._fullLayout.xaxis2, ay = gd._fullLayout.yaxis2;
+            return {{km: (ax.range[1] - ax.range[0]) / ax._length, m: (ay.range[1] - ay.range[0]) / ay._length}};
         }}
-
+        function baseBloco(info, offsetT, xKm) {{
+            var z;
+            if (info.fixa) {{
+                var f = Math.min(Math.max(xKm / info.compKm, 0), 1) * (info.base.length - 1);
+                var i = Math.min(Math.floor(f), info.base.length - 2);
+                z = info.base[i] + (f - i) * (info.base[i + 1] - info.base[i]);
+            }} else {{
+                var s = info.s0 + xKm * 1000;
+                var X = CX + offsetT * info.px + s * info.dx, Y = CY + offsetT * info.py + s * info.dy;
+                z = TREND.z + TREND.a * (X - TREND.x0) + TREND.b * (Y - TREND.y0) - TREND.prof;
+            }}
+            return Math.min(z, interpolarElevacao(xKm));
+        }}
+        function adicionarSimboloFalha(xs, ys, x, yBase, yTopo, e, nivel) {{
+            var compPx = (yTopo - yBase) / e.m;
+            var f = Math.min(Math.max(compPx / 48, 0.55), 1);        // encolhe so quando o bloco fica muito achatado
+            var yCentro = Math.max(yTopo - Math.min((yTopo - yBase) / 2, 34 * e.m) - nivel * 36 * f * e.m, yBase + 18 * f * e.m);
+            [-1, 1].forEach(function(lado) {{
+                var xCabo = x + lado * 6 * f * e.km;
+                var y0 = yCentro + lado * 4 * f * e.m + lado * 11 * f * e.m;   // esquerda sobe, direita desce
+                var y1 = y0 - lado * 22 * f * e.m;
+                if (xs.length > 0) {{ xs.push(NaN); ys.push(NaN); }}
+                xs.push(xCabo, xCabo, xCabo + lado * 5 * f * e.km);
+                ys.push(y0, y1, y1 + lado * 8 * f * e.m);
+            }});
+        }}
         function atualizarEstrutural(a, offsetT, junto) {{
             if (!junto && !estruturaAtiva) return;
             var info = ANGULOS[a];
@@ -1628,28 +1663,32 @@ def main():
             var xsF = [], ysF = [], hoversF = [];  // fraturas CPRM (tracejado)
             function addFalha(xKm, hover) {{
                 if (xsC.length > 0) {{ xsC.push(NaN); ysC.push(NaN); hoversC.push(''); }}
-                xsC.push(xKm, xKm); ysC.push(Y_MIN_SECAO, interpolarElevacao(xKm)); hoversC.push(hover, hover);
+                xsC.push(xKm, xKm); ysC.push(baseBloco(info, offsetT, xKm), interpolarElevacao(xKm)); hoversC.push(hover, hover);
             }}
             function addFratura(xKm, hover) {{
                 if (xsF.length > 0) {{ xsF.push(NaN); ysF.push(NaN); hoversF.push(''); }}
-                xsF.push(xKm, xKm); ysF.push(Y_MIN_SECAO, interpolarElevacao(xKm)); hoversF.push(hover, hover);
+                xsF.push(xKm, xKm); ysF.push(baseBloco(info, offsetT, xKm), interpolarElevacao(xKm)); hoversF.push(hover, hover);
             }}
-            var simbolosX = [];  // so 1 setinha por trecho de 300 m (risco continua em todos)
-            function podeSimbolo(x) {{
-                for (var q = 0; q < simbolosX.length; q++) if (Math.abs(x - simbolosX[q]) < 0.3) return false;
-                simbolosX.push(x); return true;
+            var e = escalaSecao();
+            var simbolosX = [];  // falhas coladas ganham o simbolo num nivel mais baixo, pra nenhuma ficar sem
+            function nivelSimbolo(x) {{
+                var usados = {{}};
+                for (var q = 0; q < simbolosX.length; q++) {{
+                    var dist = Math.abs(x - simbolosX[q].x);
+                    if (dist < 5 * e.km) return -1;          // mesma falha na tela
+                    if (dist < 26 * e.km) usados[simbolosX[q].n] = true;
+                }}
+                var n = 0; while (usados[n]) n++;
+                simbolosX.push({{x: x, n: n}}); return n;
             }}
             (info.fixa ? info.estr : []).forEach(function(q) {{
                 var xKm = q.x, yTopo = interpolarElevacao(xKm);
                 if (xs.length > 0) {{ xs.push(NaN); ys.push(NaN); hovers.push(''); }}
-                xs.push(xKm, xKm); ys.push(Y_MIN_SECAO, yTopo);
+                xs.push(xKm, xKm); ys.push(baseBloco(info, offsetT, xKm), yTopo);
                 hovers.push(q.hover, q.hover);
-                var yCentro = yTopo - 150;
-                if (podeSimbolo(xKm)) {{
-                    adicionarMeiaSeta(xsSimbolo, ysSimbolo, xKm - GAP_SIMBOLO_KM,
-                        yCentro - OFFSET_SIMBOLO_M / 2, yCentro - OFFSET_SIMBOLO_M / 2 + ALTURA_SIMBOLO_M, -1);
-                    adicionarMeiaSeta(xsSimbolo, ysSimbolo, xKm + GAP_SIMBOLO_KM,
-                        yCentro + OFFSET_SIMBOLO_M / 2, yCentro + OFFSET_SIMBOLO_M / 2 - ALTURA_SIMBOLO_M, 1);
+                var nivel = nivelSimbolo(xKm);
+                if (nivel >= 0) {{
+                    adicionarSimboloFalha(xsSimbolo, ysSimbolo, xKm, baseBloco(info, offsetT, xKm), yTopo, e, nivel);
                 }}
             }});
             // estruturas regionais da CPRM: cruzamento exato linha de corte x segmento
@@ -1680,7 +1719,7 @@ def main():
                     var xKm = (s - info.s0) / 1000;
                     var yTopo = interpolarElevacao(xKm);
                     if (xs.length > 0) {{ xs.push(NaN); ys.push(NaN); hovers.push(''); }}
-                    xs.push(xKm, xKm); ys.push(Y_MIN_SECAO, yTopo);
+                    xs.push(xKm, xKm); ys.push(baseBloco(info, offsetT, xKm), yTopo);
                     hovers.push(pt.hover, pt.hover);
                     // simbolo de falha logo abaixo da topografia -- uma seta
                     // "fatiada" pelo risco: meia-seta subindo do lado esquerdo
@@ -1689,15 +1728,12 @@ def main():
                     // apontando pra baixo -- como se a seta tivesse sido cortada
                     // e deslocada pelo proprio risco (convencao geologica padrao
                     // de simbolo de falha em secao).
-                    var yCentro = yTopo - 150;
                     // cabo vertical de cada lado (90 graus, igual ao risco) --
                     // esquerda sobe, direita desce -- com a farpa apontando
                     // pra fora (longe da linha).
-                    if (podeSimbolo(xKm)) {{
-                        adicionarMeiaSeta(xsSimbolo, ysSimbolo, xKm - GAP_SIMBOLO_KM,
-                            yCentro - OFFSET_SIMBOLO_M / 2, yCentro - OFFSET_SIMBOLO_M / 2 + ALTURA_SIMBOLO_M, -1);
-                        adicionarMeiaSeta(xsSimbolo, ysSimbolo, xKm + GAP_SIMBOLO_KM,
-                            yCentro + OFFSET_SIMBOLO_M / 2, yCentro + OFFSET_SIMBOLO_M / 2 - ALTURA_SIMBOLO_M, 1);
+                    var nivel = nivelSimbolo(xKm);
+                    if (nivel >= 0) {{
+                        adicionarSimboloFalha(xsSimbolo, ysSimbolo, xKm, baseBloco(info, offsetT, xKm), yTopo, e, nivel);
                     }}
                 }}
             }});
@@ -1781,6 +1817,7 @@ def main():
         function aposToggleCamada() {{
             if (modoEmpilhado) {{
                 aplicarVisEmpilhado();  // (os traces da secao normal ficam escondidos: setVisCamada ja os filtra)
+                desenharSetasEmpilhado();
             }}
         }}
         function mostrarEmpilhado(ligar) {{
@@ -1853,6 +1890,40 @@ def main():
         // emitir esse evento (confirmado testando), entao um setTimeout(0)
         // simples nao bastava -- precisa de um delay real (~60ms) pra
         // garantir que roda por ULTIMO, depois do reset nativo.
+        // quatro secoes juntas: setas finas e afastadas do traco, em pixels da banda de cada uma
+        function desenharSetasEmpilhado() {{
+            if (!modoEmpilhado || !estruturaAtiva) return;
+            var ids = [], xs = [], ys = [];
+            gd.data.forEach(function(tr, i) {{
+                if (!tr.meta || !tr.meta.setas) return;
+                var ax = gd._fullLayout['xaxis' + tr.xaxis.slice(1)], ay = gd._fullLayout['yaxis' + tr.yaxis.slice(1)];
+                var km = (ax.range[1] - ax.range[0]) / ax._length, m = (ay.range[1] - ay.range[0]) / ay._length;
+                var x = [], y = [], anterior = null, baixo = false;
+                tr.meta.setas.slice().sort(function(a, b) {{ return a[0] - b[0]; }}).forEach(function(s) {{
+                    var dist = anterior === null ? 1e9 : (s[0] - anterior) / km;
+                    if (dist < 7) return;                       // falhas coladas na tela: um simbolo so
+                    baixo = dist < 28 ? !baixo : false;         // vizinhas proximas alternam a altura
+                    anterior = s[0];
+                    var centro = (s[1] + s[2]) / 2 - (baixo ? 9 * m : -3 * m);
+                    [-1, 1].forEach(function(lado) {{
+                        var xc = s[0] + lado * 8 * km;
+                        var y0 = centro + lado * 10 * m, y1 = y0 - lado * 15 * m;
+                        x.push(xc, xc, xc + lado * 4 * km, NaN);
+                        y.push(y0, y1, y1 + lado * 5 * m, NaN);
+                    }});
+                }});
+                ids.push(i); xs.push(x); ys.push(y);
+            }});
+            if (ids.length) Plotly.restyle(gd, {{x: xs, y: ys}}, ids);
+        }}
+        // qualquer mudanca de eixo (exagero, linha de corte, zoom, tamanho da janela) redesenha as falhas
+        gd.on('plotly_relayout', function(ev) {{
+            if (modoEmpilhado) {{ desenharSetasEmpilhado(); return; }}
+            if (!estruturaAtiva) return;
+            if (Object.keys(ev || {{}}).some(function(k) {{ return k.indexOf('xaxis2') === 0 || k.indexOf('yaxis2') === 0; }}))
+                atualizarEstrutural(anguloAtual, ANGULOS[anguloAtual].t[gd.layout.sliders[0].active]);
+        }});
+
         gd.on('plotly_doubleclick', function() {{ setTimeout(resetarEixosPadrao, 60); }});
 
         // slider arrastado direto (nao via botao/clique) tambem atualiza a
