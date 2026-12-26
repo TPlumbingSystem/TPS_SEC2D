@@ -105,3 +105,16 @@ A **Caroline Müller**, pelos dados de laboratório do LABLAM/UFSC, produzidos c
 
 **Afonso Henrique de Jesus** — Mestrado em Geologia, Universidade Federal de Santa Catarina (UFSC).
 Projeto: *Architecture and Geochemical Evolution of the Taió Intrusive Plumbing System* (Taió, SC — Bacia do Paraná).
+
+## Seção 2D livre (nova)
+
+🔗 **Acesso:** <https://tplumbingsystem.github.io/TPS_SEC2D/secao_livre.html>
+
+Você traça até **duas seções** sobre o mapa (A–B e C–D), em linha reta ou com vértices, escolhendo um traçado pronto (horizontal, vertical, diagonais ou os traçados A–D) ou desenhando com o mouse (duplo clique ou Enter conclui, Esc cancela). Os pontos da linha podem ser arrastados. Só 2D.
+
+- A seção é calculada **no navegador**, para qualquer linha: relevo (grade de 50 m), camadas sedimentares (plano de mergulho regional e profundidades do modelo da seção 2D), quaternário, soleiras, fingers e diques (Alto-Ti e Baixo-Ti), estruturas da CPRM, pontos de campo e geoquímica projetados num corredor de 100 m a 1 km.
+- Fundo do mapa: satélite, geologia ou hipsometria; exagero vertical automático ou de 1× a 10×; tema escuro ou claro; mesma escala nas duas seções.
+- **Exportar figura** (botão ⤓): PNG com a legenda ao lado, em 2× ou 4×.
+- Geração: `python gerar_secao_livre.py` (usa `secao_livre_template.html` e os dados de `gerar_secao_interativa.py`).
+- A geometria em profundidade é a do modelo esquemático da seção 2D: as camadas abaixo da superfície não são medidas.
+- A página anterior (`secao_interativa.html`) continua no repositório, mas o hub aponta para a livre.
