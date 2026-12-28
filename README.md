@@ -147,3 +147,5 @@ Rejeito de falhas e variações locais do modelo de camadas não entram nesta p�
 ### Soleiras e embasamento na Seção regional (painel B)
 
 Faixa vermelha de 500 m de embasamento abaixo do piso das unidades (esquema: sem controle abaixo do fundo dos poços). Soleiras: só poços a menos de 15 km da reta participam; cada corpo vai de um poço a outro (mesma encaixante, cotas mais próximas), sobe ou desce na diagonal entre eles e afila a zero 4 km além dos poços; corpos sem par viram lentes centradas no poço. Tudo é recortado pela seção, espessura mínima de 40 m no desenho. **A continuidade entre poços e o buffer de 15 km são hipótese de desenho, não medida.** Serra Geral na cor da CPRM (`#2E8B57`), Itararé em bege.
+
+**Cuia (painel B):** além do primeiro e do último poço (20 km de cada lado) os contatos sobem na diagonal, todos com a mesma inclinação (a que leva o piso do poço extremo à superfície em 20 km), sem extrapolar na horizontal; as unidades mais rasas se encerram antes, como numa cuia. É esquema, sem controle. O embasamento tem 500 m de espessura a oeste e afina para 250 m a leste; a extensão das soleiras além dos poços também é de 20 km.

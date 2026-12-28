@@ -105,6 +105,29 @@ def montar_pocos():
         poligonos.append(dict(rot=rot, cor=c, x=[round(float(a), 2) for a in g], ztopo=[round(float(a), 1) for a in zt], zbase=[round(float(a), 1) for a in zb],
                               pocos=[p["nome"] for p, o in zip(pocos, ok) if o]))
     superficie = dict(x=[round(float(a), 2) for a in grade], z=[round(float(a), 1) for a in np.interp(grade, sp, [p["collar"] for p in pocos])])
+    # ---- "cuia": além do primeiro e do último poço, os contatos sobem em DIAGONAL (mesma inclinação para todos) até a superfície,
+    #      sem extrapolar na horizontal; a inclinação é a que leva o piso do poço extremo à superfície em CUIA_KM. Esquema, sem controle. ----
+    CUIA_KM = 20.0
+    for lado in (-1, +1):
+        borda = sp.min() if lado < 0 else sp.max()
+        alc = [g for g in poligonos if (g["x"][0] <= borda + 1.01 if lado < 0 else g["x"][-1] >= borda - 1.01)]
+        if not alc:
+            continue
+        i_ = 0 if lado < 0 else -1
+        surf = float(np.interp(borda, sp, [p["collar"] for p in pocos]))
+        piso_b = min(g["zbase"][i_] for g in alc)
+        incl = max(surf - piso_b, 50.0) / CUIA_KM
+        for g in alc:
+            xs_, zt_, zb_ = [], [], []
+            for k in range(1, int(CUIA_KM) + 1):
+                xs_.append(round(g["x"][i_] + lado * k, 2))
+                zt_.append(round(min(surf, g["ztopo"][i_] + incl * k), 1)); zb_.append(round(min(surf, g["zbase"][i_] + incl * k), 1))
+            if lado < 0:
+                g["x"][:0] = xs_[::-1]; g["ztopo"][:0] = zt_[::-1]; g["zbase"][:0] = zb_[::-1]
+            else:
+                g["x"].extend(xs_); g["ztopo"].extend(zt_); g["zbase"].extend(zb_)
+    grade_x = np.arange(sp.min() - CUIA_KM, sp.max() + CUIA_KM + 0.01, 1.0)
+    superficie = dict(x=[round(float(a), 2) for a in grade_x], z=[round(float(a), 1) for a in np.interp(grade_x, sp, [p["collar"] for p in pocos])])
 
     # ---- embasamento (esquema): faixa de 500 m abaixo do piso das unidades; abaixo do fundo dos poços não há controle ----
     from shapely.geometry import Polygon
@@ -113,17 +136,19 @@ def montar_pocos():
     for g in poligonos:
         secao.append(Polygon(list(zip(g["x"], g["ztopo"])) + list(zip(g["x"][::-1], g["zbase"][::-1]))).buffer(0))
     piso = []
-    for xg in grade:
+    for xg in grade_x:
         zs_ = [np.interp(xg, g["x"], g["zbase"]) for g in poligonos if g["x"][0] <= xg <= g["x"][-1]]
         piso.append(min(zs_) if zs_ else np.nan)
     piso = np.array(piso); ok_ = ~np.isnan(piso)
-    emb = dict(x=[round(float(a), 2) for a in grade[ok_]], ztopo=[round(float(a), 1) for a in piso[ok_]], zbase=[round(float(a) - 500.0, 1) for a in piso[ok_]])
+    xe = grade_x[ok_]                                   # espessura do embasamento: 500 m a oeste, afinando para 250 m a leste
+    esp_e = 500.0 - 250.0 * (xe - xe.min()) / (xe.max() - xe.min())
+    emb = dict(x=[round(float(a), 2) for a in xe], ztopo=[round(float(a), 1) for a in piso[ok_]], zbase=[round(float(a - t_), 1) for a, t_ in zip(piso[ok_], esp_e)])
     secao.append(Polygon(list(zip(emb["x"], emb["ztopo"])) + list(zip(emb["x"][::-1], emb["zbase"][::-1]))).buffer(0))
     area_secao = unary_union(secao)
 
     # ---- soleiras: cada corpo vai de um poço a outro (mesma encaixante, cotas mais próximas); sobe/desce na diagonal entre eles e afila
     #      EXT_KM além dos poços; só poços a menos de RAIO_KM da reta participam; tudo recortado pela seção. Continuidade = hipótese, não dado.
-    RAIO_KM, EXT_KM, ESP_MIN = 15.0, 4.0, 40.0
+    RAIO_KM, EXT_KM, ESP_MIN = 15.0, 20.0, 40.0
     part = [p for p in pocos if abs(p["off"]) < RAIO_KM]
     estacoes = []                                        # poços a menos de 3 km um do outro viram uma estação
     for p in part:
@@ -204,7 +229,7 @@ def montar_pocos():
     return dict(pocos=pocos, poligonos=poligonos, superficie=superficie, embasamento=emb, soleiras=soleiras,
                 taio=dict(x0=round(float(sc.min()), 2), x1=round(float(sc.max()), 2), centro=round(s_ctr, 2), off_centro=round(float(off_ctr[0]), 1)),
                 modelo=modelo, azimute=round(float(np.degrees(np.arctan2(d[0], d[1])) % 360), 1),
-                extensao=[round(float(grade.min()), 1), round(float(grade.max()), 1)],
+                extensao=[round(float(grade_x.min()), 1), round(float(grade_x.max()), 1)],
                 mapa=dict(e=[float(a) for a in x], n=[float(a) for a in y], nomes=[res.loc[i, "Poco"] for i in range(len(res))],
                           linha=[[float(cx + (grade.min() + s0) * 1000 * d[0]), float(cy + (grade.min() + s0) * 1000 * d[1])],
                                  [float(cx + (grade.max() + s0) * 1000 * d[0]), float(cy + (grade.max() + s0) * 1000 * d[1])]],
