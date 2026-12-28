@@ -15,6 +15,8 @@
  .grupo > label { opacity:.7; text-transform:uppercase; font-size:10px; letter-spacing:.06em; }
  button, select, a.bt { background:var(--bg); color:var(--txt); border:1px solid var(--ac); border-radius:5px; padding:4px 9px; font:inherit; font-size:12px; cursor:pointer; min-height:28px; text-decoration:none; display:inline-flex; align-items:center; }
  button.ativo { background:var(--ac); color:var(--bg); }
+ __UX_CORES__
+ .grupo[class*="c-"] > label.rot-secao::before { display:none; }
  #info { font-size:12px; opacity:.92; padding:6px 14px; border-bottom:1px solid var(--borda); line-height:1.45; }
  #info b { color:var(--ac); }
  #paineis { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
@@ -26,10 +28,10 @@
 </style></head><body>
 <img id="logo" src="data:image/png;base64,__LOGO__" alt="">
 <div id="barra"><h1><b>Seção regional</b> — Bacia do Paraná e poços de SC</h1>
- <div class="grupo"><label>Mostrar</label><button class="modo" data-m="ambas">As duas</button><button class="modo" data-m="bacia">Bacia (esquema)</button><button class="modo" data-m="pocos">Poços de SC</button></div>
- <div class="grupo"><label>Tema</label><button class="tema ativo" data-t="escuro">Escuro</button><button class="tema" data-t="claro">Claro</button></div>
- <div class="grupo"><a class="bt" href="https://thubaraleii.github.io/PANORAMA/panorama_3d_taio.html" title="3D regional: relevo, poços e o bloco da Bacia do Paraná (botão Abrir seção dos poços)">3D regional ↗</a></div>
- <div class="grupo"><a class="bt" href="secao_livre.html" title="Abre a Seção 2D livre do Taió (escala de detalhe)">Seção 2D livre ↗</a></div>
+ <div class="grupo c-fundo"><label>Mostrar</label><button class="modo" data-m="ambas">As duas</button><button class="modo" data-m="bacia">Bacia (esquema)</button><button class="modo" data-m="pocos">Poços de SC</button></div>
+ <div class="grupo c-fundo"><label>Tema</label><button class="tema ativo" data-t="escuro">Escuro</button><button class="tema" data-t="claro">Claro</button></div>
+ <div class="grupo c-link"><label>Outras páginas</label><a class="bt" href="https://thubaraleii.github.io/PANORAMA/panorama_3d_taio.html" title="3D regional: relevo, poços e o bloco da Bacia do Paraná (botão Abrir seção dos poços)">3D regional ↗</a>
+ <a class="bt" href="secao_livre.html" title="Abre a Seção 2D livre do Taió (escala de detalhe)">Seção 2D livre ↗</a></div>
 </div>
 <div id="info"></div>
 <div id="paineis">

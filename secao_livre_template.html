@@ -16,6 +16,8 @@
  .grupo .rot-secao { font-weight:700; text-transform:none; letter-spacing:0; opacity:1; font-size:12px; padding:2px 7px; border-radius:4px; color:#071729; }
  button, select { background:var(--bg); color:var(--txt); border:1px solid var(--ac); border-radius:5px; padding:4px 9px; font:inherit; font-size:12px; cursor:pointer; min-height:28px; }
  button.ativo { background:var(--ac); color:var(--bg); }
+ __UX_CORES__
+ .grupo[class*="c-"] > label.rot-secao::before { display:none; }
  button:disabled { opacity:.4; cursor:default; }
  input[type=checkbox] { accent-color:var(--ac); width:15px; height:15px; }
  #info { font-size:12px; opacity:.9; padding:6px 14px; border-bottom:1px solid var(--borda); min-height:30px; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
@@ -26,20 +28,20 @@
 </style></head><body>
 <img id="logo" src="data:image/png;base64,__LOGO__" alt="">
 <div id="barra"><h1><b>Seção 2D livre</b> — Taió</h1>
- <div class="grupo"><label class="rot-secao" style="background:#13BBE6">A–B</label>
+ <div class="grupo c-corte"><label class="rot-secao" style="background:#13BBE6">A–B</label>
   <select id="pre0" title="Traçado pronto"></select><button id="des0">Desenhar</button><button id="inv0" title="Inverter o sentido">⇄</button></div>
- <div class="grupo"><label class="rot-secao" style="background:#FFB000">C–D</label>
+ <div class="grupo c-corte"><label class="rot-secao" style="background:#FFB000">C–D</label>
   <label><input type="checkbox" id="mostra1"> Mostrar</label>
   <select id="pre1" title="Traçado pronto"></select><button id="des1">Desenhar</button><button id="inv1" title="Inverter o sentido">⇄</button></div>
- <div class="grupo"><label>Mapa</label><button class="fundo ativo" data-f="sat">Satélite</button><button class="fundo" data-f="geo">Geologia</button><button class="fundo" data-f="hipso">Hipsometria</button></div>
- <div class="grupo"><label>Camadas</label><button class="cam ativo" data-m="campo">Campo</button><button class="cam ativo" data-m="geoq">Geoquímica</button><button class="cam ativo" data-m="est">Estruturas CPRM</button></div>
- <div class="grupo"><label>Modelo geológico</label><button class="cam ativo" data-m="var" title="Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)">Espessura variável</button><button class="cam ativo" data-m="mem" title="Contatos internos do Rio Bonito (3 membros) e do Irati (2)">Membros</button><button class="cam" data-m="pap" title="Hipótese conceitual do sistema petrolífero da Bacia do Paraná: Irati gerador, Rio Bonito reservatório, folhelhos e soleiras como selo. Não é dado de Taió.">Papéis (hipótese)</button>
+ <div class="grupo c-fundo"><label>Fundo</label><button class="fundo ativo" data-f="sat">Satélite</button><button class="fundo" data-f="geo">Geologia</button><button class="fundo" data-f="hipso">Hipsometria</button></div>
+ <div class="grupo c-camadas"><label>Camadas</label><button class="cam ativo" data-m="campo">Campo</button><button class="cam ativo" data-m="geoq">Geoquímica</button><button class="cam ativo" data-m="est">Estruturas CPRM</button></div>
+ <div class="grupo c-camadas"><label>Modelo geológico</label><button class="cam ativo" data-m="var" title="Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)">Espessura variável</button><button class="cam ativo" data-m="mem" title="Contatos internos do Rio Bonito (3 membros) e do Irati (2)">Membros</button><button class="cam" data-m="pap" title="Hipótese conceitual do sistema petrolífero da Bacia do Paraná: Irati gerador, Rio Bonito reservatório, folhelhos e soleiras como selo. Não é dado de Taió.">Papéis (hipótese)</button>
   <label>Rejeito das falhas</label><select id="rej" title="Deslocamento vertical HIPOTÉTICO das falhas da CPRM — não há rejeito medido"><option value="0">0 (sem deslocar)</option><option value="5">5 m</option><option value="10" selected>10 m</option><option value="20">20 m</option><option value="40">40 m</option></select><button id="flip" title="Inverter o lado abatido das falhas (a polaridade é hipótese)">⇄</button></div>
- <div class="grupo"><label>Corredor</label><select id="corredor"><option value="100">100 m</option><option value="250" selected>250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
- <div class="grupo"><label>Exagero vertical</label><select id="ve"><option value="0">Auto (preencher)</option><option value="1">1× (real)</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></div>
- <div class="grupo"><label><input type="checkbox" id="igual" checked> Mesma escala nas duas</label></div>
- <div class="grupo"><label>Tema</label><button class="tema ativo" data-t="escuro">Escuro</button><button class="tema" data-t="claro">Claro</button></div>
- <div class="grupo"><button type="button" onclick="location.href='secao_regional.html'" title="Seção regional: esquema da Bacia do Paraná e seção dos poços ANP de Santa Catarina">Seção regional ↗</button></div>
+ <div class="grupo c-corte"><label>Corredor</label><select id="corredor"><option value="100">100 m</option><option value="250" selected>250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
+ <div class="grupo c-fundo"><label>Exagero vertical</label><select id="ve"><option value="0">Auto (preencher)</option><option value="1">1× (real)</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></div>
+ <div class="grupo c-fundo"><label><input type="checkbox" id="igual" checked> Mesma escala nas duas</label></div>
+ <div class="grupo c-fundo"><label>Tema</label><button class="tema ativo" data-t="escuro">Escuro</button><button class="tema" data-t="claro">Claro</button></div>
+ <div class="grupo c-link"><label>Outras páginas</label><button type="button" onclick="location.href='secao_regional.html'" title="Seção regional: esquema da Bacia do Paraná e seção dos poços ANP de Santa Catarina">Seção regional ↗</button></div>
 </div>
 <div id="info"></div>
 <div id="plot"></div>

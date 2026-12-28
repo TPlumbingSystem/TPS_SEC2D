@@ -210,7 +210,7 @@ def main():
     logo = S.logo_base64() or ""
     html = (tpl.replace("__NAVY__", S.MARCA_NAVY).replace("__PAINEL__", S.MARCA_ROXO_ESCURO).replace("__TXT__", S.MARCA_CINZA_CLARO)
             .replace("__AC__", S.MARCA_ROXO).replace("__FONTE__", S.MARCA_FONTE).replace("__LOGO__", logo)
-            .replace("__PLOTLY__", get_plotlyjs())
+            .replace("__PLOTLY__", get_plotlyjs()).replace("__UX_CORES__", (AQUI / "ux_cores.css").read_text(encoding="utf-8"))
             .replace("__DADOS__", json.dumps(dict(milani=milani, pocos=pocos), ensure_ascii=False, separators=(",", ":"))))
     OUT_HTML.write_text(html, encoding="utf-8")
     tps_i18n.injetar(OUT_HTML, css="#barra{padding-right:260px}")

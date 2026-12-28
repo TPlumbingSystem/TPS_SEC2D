@@ -125,7 +125,7 @@ JS = r"""
   var box = document.createElement('div'); box.id = 'tps-i18n-box'; box.className = 'noi18n';
   box.style.cssText = 'position:fixed;top:' + (CFG.top || 10) + 'px;right:' + (CFG.right || 72) + 'px;z-index:2147483000;display:flex;gap:6px;font:600 12px Inter,Montserrat,Arial,sans-serif';
   var st = document.createElement('style');
-  st.textContent = '#tps-i18n-box button{background:rgba(7,23,41,.94);color:#F1F5F9;border:1px solid ' + CFG.acc + ';border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer;line-height:1.2}' +
+  st.textContent = '#tps-i18n-box button{background:rgba(7,23,41,.94);color:#F1F5F9;border:1px solid ' + CFG.acc + ';border-radius:6px;padding:5px 10px;min-height:28px;min-width:28px;font:inherit;cursor:pointer;line-height:1.2}' +
     '#tps-i18n-box button:hover{background:' + CFG.acc + ';color:#071729}' + (CFG.css || '');
   document.head.appendChild(st);
   var bLang = document.createElement('button'), bHub = null;

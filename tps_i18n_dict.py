@@ -546,3 +546,11 @@ DICT.update({
 })
 
 DICT.update({"Soleiras medidas nos poços (Serra Geral)": "Sills measured in the wells (Serra Geral)"})
+
+DICT.update({"Fundo": "Background", "Câmera": "Camera", "Análise": "Analysis", "Outras páginas": "Other pages"})
+
+DICT.update({"Cubos (drone)": "Cubes (drone)"})
+
+DICT.update({"Painel": "Panel"})
+
+DICT.update({"Aparência": "Appearance"})
