@@ -146,62 +146,27 @@ def montar_pocos():
     secao.append(Polygon(list(zip(emb["x"], emb["ztopo"])) + list(zip(emb["x"][::-1], emb["zbase"][::-1]))).buffer(0))
     area_secao = unary_union(secao)
 
-    # ---- soleiras: cada corpo vai de um poço a outro (mesma encaixante, cotas mais próximas); sobe/desce na diagonal entre eles e afila
-    #      EXT_KM além dos poços; só poços a menos de RAIO_KM da reta participam; tudo recortado pela seção. Continuidade = hipótese, não dado.
-    RAIO_KM, EXT_KM, ESP_MIN = 15.0, 20.0, 40.0
+    # ---- soleiras: lente curta SÓ em torno do poço onde o corpo aparece (meia-largura = corda do buffer na reta, no máximo HW_MAX km),
+    #      inclinada como o contato de topo da encaixante; recortada pela seção. Sem ligar poços distantes: continuidade não é dado. ----
+    RAIO_KM, HW_MAX, ESP_MIN = 15.0, 6.0, 40.0
+    rot_de = {u[0]: u[1] for u in UNIDADES}
+    topo_de = {g["rot"]: g for g in poligonos}
     part = [p for p in pocos if abs(p["off"]) < RAIO_KM]
-    estacoes = []                                        # poços a menos de 3 km um do outro viram uma estação
+    corpos_out = []
     for p in part:
-        if estacoes and abs(p["s"] - estacoes[-1]["s"]) < 3.0:
-            estacoes[-1]["pocos"].append(p)
-        else:
-            estacoes.append(dict(s=p["s"], pocos=[p]))
-    for e_ in estacoes:
-        e_["corpos"] = []
-        for p in e_["pocos"]:
-            for c in p["corpos"]:
-                e_["corpos"].append(dict(poco=p["nome"], off=p["off"], zt=c[0], zb=min(c[1], c[0] - ESP_MIN), esp=c[2], host=c[3], s=p["s"]))
-
-    def corpo_xz(a, b):
-        # a, b = (s, zt, zb) nos dois poços. Polígono (x, z): linha central linear entre eles, espessura linear, afilando a zero EXT_KM além
-        (s1, t1, b1), (s2, t2, b2) = a, b
-        if s2 - s1 < 0.5:
-            s2 = s1 + 0.5
-        xs = [s1 - EXT_KM, s1, s2, s2 + EXT_KM]
-        c1, c2, h1, h2 = (t1 + b1) / 2, (t2 + b2) / 2, (t1 - b1) / 2, (t2 - b2) / 2
-        pend = (c2 - c1) / (s2 - s1)
-        zc = [c1 - pend * EXT_KM, c1, c2, c2 + pend * EXT_KM]
-        hh = [0.0, h1, h2, 0.0]
-        return list(zip(xs, [c + h for c, h in zip(zc, hh)])) + list(zip(xs[::-1], [c - h for c, h in zip(zc[::-1], hh[::-1])]))
-
-    corpos_out, usados = [], set()
-    for ia in range(len(estacoes) - 1):
-        A, Bn = estacoes[ia], estacoes[ia + 1]
-        cand = []
-        for i, ca in enumerate(A["corpos"]):
-            for j, cb in enumerate(Bn["corpos"]):
-                if ca["host"] == cb["host"]:
-                    dz = abs((ca["zt"] + ca["zb"]) / 2 - (cb["zt"] + cb["zb"]) / 2)
-                    if dz < 700.0:
-                        cand.append((dz, i, j))
-        cand.sort()
-        ja, jb = set(), set()
-        for dz, i, j in cand:
-            if i in ja or j in jb:
-                continue
-            ja.add(i); jb.add(j)
-            ca, cb = A["corpos"][i], Bn["corpos"][j]
-            poli = corpo_xz((ca["s"], ca["zt"], ca["zb"]), (cb["s"], cb["zt"], cb["zb"]))
-            usados.add((ia, i)); usados.add((ia + 1, j))
-            corpos_out.append((poli, ca["poco"] + " → " + cb["poco"], ca["host"], (ca["esp"] + cb["esp"]) / 2))
-    for k, e_ in enumerate(estacoes):                      # sem par: lente centrada no poço, largura = corda do buffer na reta
-        for i, c in enumerate(e_["corpos"]):
-            if (k, i) in usados:
-                continue
-            hw = float(np.sqrt(RAIO_KM ** 2 - c["off"] ** 2))
-            zc, hz = (c["zt"] + c["zb"]) / 2, (c["zt"] - c["zb"]) / 2
-            poli = [(c["s"] - hw, zc), (c["s"], zc + hz), (c["s"] + hw, zc), (c["s"], zc - hz)]
-            corpos_out.append((poli, c["poco"], c["host"], c["esp"]))
+        hw = min(float(np.sqrt(RAIO_KM ** 2 - p["off"] ** 2)), HW_MAX)
+        for c in p["corpos"]:
+            zt, zb = c[0], min(c[1], c[0] - ESP_MIN)
+            incl = 0.0
+            rot_h = rot_de.get(c[3])
+            if rot_h and rot_h in topo_de:
+                gh = topo_de[rot_h]
+                x0_, x1_ = max(p["s"] - hw, gh["x"][0], sp.min()), min(p["s"] + hw, gh["x"][-1], sp.max())   # só entre os poços (sem a cuia)
+                if x1_ - x0_ > 1.0:
+                    incl = (np.interp(x1_, gh["x"], gh["ztopo"]) - np.interp(x0_, gh["x"], gh["ztopo"])) / (x1_ - x0_)   # m/km
+            zc, hz = (zt + zb) / 2, (zt - zb) / 2
+            poli = [(p["s"] - hw, zc - incl * hw), (p["s"], zc + hz), (p["s"] + hw, zc + incl * hw), (p["s"], zc - hz)]
+            corpos_out.append((poli, p["nome"], c[3], c[2]))
     soleiras = []
     for poli, rot, host, esp in corpos_out:
         g = Polygon(poli).buffer(0).intersection(area_secao)
