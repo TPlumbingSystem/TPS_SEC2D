@@ -33,7 +33,7 @@
   <select id="pre1" title="Traçado pronto"></select><button id="des1">Desenhar</button><button id="inv1" title="Inverter o sentido">⇄</button></div>
  <div class="grupo"><label>Mapa</label><button class="fundo ativo" data-f="sat">Satélite</button><button class="fundo" data-f="geo">Geologia</button><button class="fundo" data-f="hipso">Hipsometria</button></div>
  <div class="grupo"><label>Camadas</label><button class="cam ativo" data-m="campo">Campo</button><button class="cam ativo" data-m="geoq">Geoquímica</button><button class="cam ativo" data-m="est">Estruturas CPRM</button></div>
- <div class="grupo"><label>Modelo geológico</label><button class="cam ativo" data-m="var" title="Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)">Espessura variável</button><button class="cam ativo" data-m="mem" title="Contatos internos do Rio Bonito (3 membros) e do Irati (2)">Membros</button>
+ <div class="grupo"><label>Modelo geológico</label><button class="cam ativo" data-m="var" title="Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)">Espessura variável</button><button class="cam ativo" data-m="mem" title="Contatos internos do Rio Bonito (3 membros) e do Irati (2)">Membros</button><button class="cam" data-m="pap" title="Hipótese conceitual do sistema petrolífero da Bacia do Paraná: Irati gerador, Rio Bonito reservatório, folhelhos e soleiras como selo. Não é dado de Taió.">Papéis (hipótese)</button>
   <label>Rejeito das falhas</label><select id="rej" title="Deslocamento vertical HIPOTÉTICO das falhas da CPRM — não há rejeito medido"><option value="0">0 (sem deslocar)</option><option value="5">5 m</option><option value="10" selected>10 m</option><option value="20">20 m</option><option value="40">40 m</option></select><button id="flip" title="Inverter o lado abatido das falhas (a polaridade é hipótese)">⇄</button></div>
  <div class="grupo"><label>Corredor</label><select id="corredor"><option value="100">100 m</option><option value="250" selected>250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
  <div class="grupo"><label>Exagero vertical</label><select id="ve"><option value="0">Auto (preencher)</option><option value="1">1× (real)</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></div>
@@ -63,8 +63,29 @@ function plano(x, y) { return D.tilt.zref + D.tilt.a * (x - D.tilt.x0) + D.tilt.
 var CLASSES = D.classes.map(function (c) {
   var aneis = [], x0 = 1e12, x1 = -1e12, y0 = 1e12, y1 = -1e12;
   c.p.forEach(function (poli) { poli.forEach(function (r) { aneis.push(r); for (var i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); } }); });
-  return { k: c.k, n: c.n, g: c.g, c: c.c, aneis: aneis, bb: [x0, y0, x1, y1] };
+  var polis = c.hb ? c.p.map(function (poli, q) {   // soleiras: cada polígono tem a sua lâmina (hb = cota mínima do relevo relativa ao plano)
+    var bx0 = 1e12, bx1 = -1e12, by0 = 1e12, by1 = -1e12;
+    poli.forEach(function (r) { for (var i = 0; i < r.length; i += 2) { bx0 = Math.min(bx0, r[i]); bx1 = Math.max(bx1, r[i]); by0 = Math.min(by0, r[i + 1]); by1 = Math.max(by1, r[i + 1]); } });
+    return { aneis: poli, bb: [bx0, by0, bx1, by1], hb: c.hb[q] };
+  }) : null;
+  return { k: c.k, n: c.n, g: c.g, c: c.c, aneis: aneis, bb: [x0, y0, x1, y1], polis: polis };
 });
+function polis_dono(c, x, y) {                    // índice do polígono da soleira que contém (x, y), ou -1
+  for (var q = 0; q < c.polis.length; q++) {
+    var P = c.polis[q];
+    if (x < P.bb[0] || x > P.bb[2] || y < P.bb[1] || y > P.bb[3]) continue;
+    var d = false;
+    for (var a = 0; a < P.aneis.length; a++) {
+      var r = P.aneis[a], n = r.length;
+      for (var i = 0, j = n - 2; i < n; j = i, i += 2) {
+        var xi = r[i], yi = r[i + 1], xj = r[j], yj = r[j + 1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) d = !d;
+      }
+    }
+    if (d) return q;
+  }
+  return -1;
+}
 function dentro(c, x, y) {                       // par-ímpar sobre todos os anéis (união já sem sobreposição)
   if (x < c.bb[0] || x > c.bb[2] || y < c.bb[1] || y > c.bb[3]) return false;
   var d = false;
@@ -194,9 +215,10 @@ function rejeitoDe(q) {                           // rejeito HIPOTÉTICO (m) no 
 function calcular(pts, passoMin, corredor, ligado) {
   var A = amostrar(pts, passoMin), n = A.s.length, sk = A.s.map(function (v) { return v / 1000; });
   var cz = cruzamentos(pts, A);
-  var terr = [], til = [], cont = [[], [], [], [], [], []], i, m;
+  var terr = [], til = [], cont = [[], [], [], [], [], []], desA = [], i, m;
   for (i = 0; i < n; i++) {
     var z = relevo(A.X[i], A.Y[i]), t = plano(A.X[i], A.Y[i]), des = deslocamento(A.X[i], A.Y[i]);
+    desA.push(des);
     terr.push(z); til.push(t);
     var c = contatos(A.X[i], A.Y[i], z, t, des, ligado.var);
     for (m = 0; m < 6; m++) cont[m].push(c[m]);
@@ -206,7 +228,13 @@ function calcular(pts, passoMin, corredor, ligado) {
   saida.quat = banda(sk, terr, terr.map(function (z) { return z - D.quat.esp; }), terr.map(function (z) { return z <= D.quat.limiar; }));
   saida.classes = CLASSES.map(function (c) {
     var mask = [], base = [];
-    for (i = 0; i < n; i++) { mask.push(dentro(c, A.X[i], A.Y[i])); base.push(c.g === 'Soleira' ? Math.min(cont[2][i], terr[i] - D.sill_min) : cont[5][i]); }
+    for (i = 0; i < n; i++) {
+      if (c.polis) {   // soleira: lâmina paralela ao acamamento; base = plano + cota mínima do relevo no polígono (espessura mínima, NÃO medida), nunca abaixo do topo do Irati
+        var q = polis_dono(c, A.X[i], A.Y[i]);
+        mask.push(q >= 0);
+        base.push(q >= 0 ? Math.min(Math.max(plano(A.X[i], A.Y[i]) + c.polis[q].hb - desA[i], cont[2][i]), terr[i] - D.sill_min) : cont[2][i]);
+      } else { mask.push(dentro(c, A.X[i], A.Y[i])); base.push(cont[5][i]); }
+    }
     return banda(sk, terr, base, mask);
   });
   for (i = 0; i < n; i++) { saida.ymin = Math.min(saida.ymin, cont[5][i]); saida.ymax = Math.max(saida.ymax, terr[i]); }
@@ -247,7 +275,7 @@ var PRESETS = [['Traçados prontos…', null], ['Horizontal (O↔L)', P.horizont
   .concat(D.tracados.map(function (t) { return [t[0], t[1]]; }));
 var EST = { slots: [{ ativo: true, pts: P.horizontal.map(function (p) { return p.slice(); }) }, { ativo: false, pts: P.vertical.map(function (p) { return p.slice(); }) }],
   desenhando: null, antes: null, fundo: 'sat', ve: 0, corredor: 250, igual: true, tema: 'escuro',
-  ligado: { campo: true, geoq: true, est: true, mem: true, var: true }, rej: 10, flip: false };
+  ligado: { campo: true, geoq: true, est: true, mem: true, var: true, pap: false }, rej: 10, flip: false };
 var gd = document.getElementById('plot'), infoEl = document.getElementById('info');
 var IMG = {}, cache = [null, null];
 
@@ -306,6 +334,17 @@ function tracoSecao(slot, r) {
   t.push(membro(mm ? r.mem.rb[0] : [], 'Rio Bonito · ' + fm[0][0] + ' ▲ / ' + fm[1][0] + ' ▼ ' + L('(membros: proporção do relatório Criciúma — hipótese)', '(members: Criciúma report proportions — hypothesis)'), L('Membros (hipótese)', 'Members (hypothesis)'), true));
   t.push(membro(mm ? r.mem.rb[1] : [], 'Rio Bonito · ' + fm[1][0] + ' ▲ / ' + fm[2][0] + ' ▼ ' + L('(membros: proporção do relatório Criciúma — hipótese)', '(members: Criciúma report proportions — hypothesis)'), '', false));
   t.push(membro(mm ? r.mem.ir[0] : [], 'Irati · ' + fi[0][0] + ' ▲ / ' + fi[1][0] + ' ▼ ' + L('(Costa, 2015; proporção — hipótese)', '(Costa, 2015; proportion — hypothesis)'), '', false));
+  // papéis no sistema petrolífero (HIPÓTESE conceitual da Bacia do Paraná, sem dado de Taió): padrão por cima, sem mudar a cor das unidades
+  var pap = r && EST.ligado.pap, fgp = EST.tema === 'claro' ? 'rgba(20,30,50,.75)' : 'rgba(255,255,255,.85)';
+  function papel(x, y, nome, forma, grupo, leg) {
+    return base({ type: 'scatter', mode: 'lines', x: pap ? x : [], y: pap ? y : [], fill: 'toself', fillcolor: 'rgba(0,0,0,0)', fillpattern: { shape: forma, fgcolor: fgp, size: 7, solidity: 0.28 },
+      line: { width: 0 }, name: nome, legendgroup: grupo, showlegend: primeira && leg, hoverinfo: 'skip' });
+  }
+  t.push(papel(r ? r.bandas[2].x : [], r ? r.bandas[2].y : [], L('Gerador — Irati (hipótese)', 'Source rock — Irati (hypothesis)'), '/', 'pg', true));
+  t.push(papel(r ? r.bandas[4].x : [], r ? r.bandas[4].y : [], L('Reservatório potencial — Rio Bonito (hipótese)', 'Potential reservoir — Rio Bonito (hypothesis)'), '.', 'pr', true));
+  t.push(papel(r ? r.bandas[0].x : [], r ? r.bandas[0].y : [], L('Selo — Teresina, Serra Alta e soleiras (hipótese)', 'Seal — Teresina, Serra Alta and sills (hypothesis)'), 'x', 'ps', true));
+  t.push(papel(r ? r.bandas[1].x : [], r ? r.bandas[1].y : [], '', 'x', 'ps', false));
+  CLASSES.forEach(function (c, k) { if (c.polis) t.push(papel(r ? r.classes[k].x : [], r ? r.classes[k].y : [], '', 'x', 'ps', false)); });
   t.push(base({ type: 'scatter', mode: 'lines', x: r ? r.sk : [], y: r ? r.terr : [], line: { color: co.terreno, width: 1.6 }, name: 'Relevo', legendgroup: 'rel', showlegend: primeira, hoverinfo: 'y', hovertemplate: L('Cota %{y:.0f} m<extra>Relevo</extra>', 'Elevation %{y:.0f} m<extra>Terrain</extra>') }));
   [['Falha (CPRM)', COR_FALHA, 0], ['Fratura (CPRM)', COR_FRATURA, 1]].forEach(function (f) {
     var xs = [], ys = [], tx = [], sz = [];

@@ -480,3 +480,8 @@ DICT.update({
     "Deslocamento vertical HIPOTÉTICO das falhas da CPRM — não há rejeito medido": "HYPOTHETICAL vertical offset of the CPRM faults — no throw has been measured",
     "Inverter o lado abatido das falhas (a polaridade é hipótese)": "Flip the down-thrown side of the faults (polarity is a hypothesis)",
 })
+
+DICT.update({
+    "Papéis (hipótese)": "Roles (hypothesis)",
+    "Hipótese conceitual do sistema petrolífero da Bacia do Paraná: Irati gerador, Rio Bonito reservatório, folhelhos e soleiras como selo. Não é dado de Taió.": "Conceptual hypothesis of the Paraná Basin petroleum system: Irati as source rock, Rio Bonito as reservoir, shales and sills as seal. Not Taió data.",
+})

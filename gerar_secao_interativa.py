@@ -159,6 +159,9 @@ TREND_X0, TREND_Y0 = 592300.0, 7015058.8
 Z_REF_TILT = 1053.5  # ancora o plano em boundary(prof=350) = 703.5 (media real do contato Teresina/Serra Alta)
 import sys as _sys_itx; _sys_itx.path.insert(0, str(Path(__file__).parent))
 import intrusivas as itx  # classes das intrusivas (corpo + Alto/Baixo-Ti)
+import modelo_camadas as MC  # mesmo modelo de contatos da Secao 2D livre e do Modelo 3D (espessura variavel + rejeito hipotetico das falhas)
+DADOS_MC = MC.carregar(Path(__file__).parent / "modelo_camadas_dados.json")
+FALTAS_MC = MC.agrupar_faltas(DADOS_MC)
 COR_SILL = "#49B18C"
 COR_DIQUE = "#AFEC7C"  # verde escuro
 COR_QUATERNARIO = "#FFFBC2"
@@ -404,8 +407,7 @@ def amostrar_xy(xs, ys, s_vals, elevacao, corpos):
     # lugar); contatos > 0 sao planos inclinados, erodidos pelo relevo real
     # onde ficam acima dele (ver comentario equivalente em gerar_visualizador_3d.py).
     tilt = Z_REF_TILT + TREND_A * (xs - TREND_X0) + TREND_B * (ys - TREND_Y0)
-    contatos = [terreno if m == 0 else np.minimum(tilt - PROFUNDIDADE_CAMADAS[m], terreno)
-                for m in range(len(PROFUNDIDADE_CAMADAS))]
+    contatos = list(MC.contatos(xs, ys, terreno, tilt, PROFUNDIDADE_CAMADAS, NOMES_CAMADAS, DADOS_MC, faltas=FALTAS_MC))
 
     dados = {}
     for k in range(len(PROFUNDIDADE_CAMADAS) - 1):
@@ -526,8 +528,7 @@ def montar_fig_3d(tracados, elevacao, corpos, mx, my, mz):
         xs, ys, _ = refinar_amostras(info["xs"], info["ys"], info["s_vals"], *corpos.values())
         terreno = np.array([elevacao(x, y) for x, y in zip(xs, ys)])
         tilt = Z_REF_TILT + TREND_A * (xs - TREND_X0) + TREND_B * (ys - TREND_Y0)
-        contatos = [terreno if m == 0 else np.minimum(tilt - PROFUNDIDADE_CAMADAS[m], terreno)
-                    for m in range(len(PROFUNDIDADE_CAMADAS))]
+        contatos = list(MC.contatos(xs, ys, terreno, tilt, PROFUNDIDADE_CAMADAS, NOMES_CAMADAS, DADOS_MC, faltas=FALTAS_MC))
         dentro = {ch: shapely.contains_xy(g, xs, ys) for ch, g in corpos.items()}
         _vazio = np.zeros(len(xs), bool)
         dentro_sill = np.logical_or.reduce([_vazio] + [m for ch, m in dentro.items() if ch.split("_")[0] in ("soleira", "finger")])

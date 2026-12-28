@@ -49,8 +49,39 @@ def grade_relevo():
     z = linear(gx, gy)
     z = np.where(np.isnan(z), nearest(gx, gy), z)
     cod = np.clip(np.round((z + 100.0) * 10.0), 0, 65535).astype("<u2")      # cota = cod/10 - 100 (0,1 m de passo)
+    global GRADE_Z
+    GRADE_Z = (xs, ys, z)
     return dict(nx=len(xs), ny=len(ys), dx=PASSO_GRADE, x0=S.X_MIN, y0=S.Y_MIN, zmin=float(z.min()), zmax=float(z.max()),
                 b64=base64.b64encode(cod.tobytes()).decode("ascii"))
+
+
+GRADE_Z = None
+
+
+def h_minimo_poligonos(geom, tol=1.0):
+    """Para cada poligono de uma soleira (mesma ordem de aneis()): menor cota do relevo RELATIVA AO PLANO regional (h = z - plano)
+    dentro e no contorno do poligono. Uma soleira paralela ao acamamento tem que alcancar, pelo menos, esse nivel
+    para aflorar em todo o poligono -> base da lamina = plano + h_min (espessura minima, nao medida)."""
+    from scipy.interpolate import RegularGridInterpolator
+    from shapely import contains_xy
+    xs, ys, z = GRADE_Z
+    f = RegularGridInterpolator((ys, xs), z, bounds_error=False, fill_value=None)
+    g = geom.simplify(tol, preserve_topology=True)
+    partes = [g] if g.geom_type == "Polygon" else list(getattr(g, "geoms", []))
+    saida = []
+    for p in partes:
+        if p.geom_type != "Polygon" or p.is_empty:
+            continue
+        x0, y0, x1, y1 = p.bounds
+        gx, gy = np.meshgrid(xs[(xs >= x0) & (xs <= x1)], ys[(ys >= y0) & (ys <= y1)])
+        dentro = contains_xy(p, gx, gy)
+        px = list(gx[dentro]) + [c[0] for r in [p.exterior, *p.interiors] for c in r.coords]
+        py = list(gy[dentro]) + [c[1] for r in [p.exterior, *p.interiors] for c in r.coords]
+        px, py = np.array(px), np.array(py)
+        zz = f(np.c_[py, px])
+        plano = S.Z_REF_TILT + S.TREND_A * (px - S.TREND_X0) + S.TREND_B * (py - S.TREND_Y0)
+        saida.append(round(float((zz - plano).min()), 1))
+    return saida
 
 
 def aneis(geom, tol=2.0):
@@ -74,12 +105,14 @@ def satelite_jpeg():
 
 
 def montar_dados():
+    relevo = grade_relevo()
     gdf = itx.rotular(gpd.read_file(S.LITOLOGIA_ATUALIZADA))
     corpos = itx.uniao_por_classe(gdf)
     classes = []
     for chave, _classe, rotulo, grupo, cor in itx.CLASSES:
         if chave in corpos:
-            classes.append(dict(k=chave, n=rotulo, g=grupo, c=cor, p=aneis(corpos[chave], 1.0)))
+            classes.append(dict(k=chave, n=rotulo, g=grupo, c=cor, p=aneis(corpos[chave], 1.0),
+                                hb=h_minimo_poligonos(corpos[chave], 1.0) if grupo == "Soleira" else None))
     cores = dict(S.CORES_FORMACOES_MAPA)
     geologia = []
     for row in gdf.itertuples():
@@ -123,7 +156,7 @@ def montar_dados():
 
     return dict(
         ext=[S.X_MIN, S.X_MAX, S.Y_MIN, S.Y_MAX],
-        relevo=grade_relevo(),
+        relevo=relevo,
         camadas=dict(nomes=S.NOMES_CAMADAS, cores=S.CORES_CAMADAS, prof=S.PROFUNDIDADE_CAMADAS),
         tilt=dict(a=S.TREND_A, b=S.TREND_B, x0=S.TREND_X0, y0=S.TREND_Y0, zref=S.Z_REF_TILT),
         quat=dict(cor=S.COR_QUATERNARIO, limiar=S.QUATERNARIO_LIMIAR, esp=S.QUATERNARIO_ESPESSURA),
