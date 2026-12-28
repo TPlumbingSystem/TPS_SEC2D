@@ -70,6 +70,16 @@ function desenharA() {
     t.push({ type: 'scatter', mode: 'lines', x: p.map(function (q) { return q[0]; }), y: p.map(function (q) { return q[1]; }), fill: 'toself', fillcolor: '#2E8B57', line: { color: '#123D26', width: 0.6 },
       name: L('Corpos básicos intercalados (da figura original)', 'Intercalated mafic bodies (from the source figure)'), legendgroup: 'b', showlegend: i === 0, hoveron: 'fills', hoverinfo: 'name' });
   });
+  // faixa vertical das soleiras do Taió (modelo local): do topo do Irati ao relevo; INDICATIVA, não é a geometria dos corpos
+  (function () {
+    var PP = D.pocos, m = PP.modelo, k0 = PP.taio.x0, k1 = PP.taio.x1;
+    var zi = m.irati.reduce(function (a, b) { return a + b; }, 0) / m.irati.length;
+    var sz = PP.superficie.z.filter(function (v, i) { return PP.superficie.x[i] >= k0 && PP.superficie.x[i] <= k1; });
+    var zs = sz.length ? sz.reduce(function (a, b) { return a + b; }, 0) / sz.length : zi + 430;
+    t.push({ type: 'scatter', mode: 'lines', x: [fim - 260, fim, fim, fim - 260, fim - 260], y: [zs, zs, zi, zi, zs], fill: 'toself', fillcolor: 'rgba(177,77,255,0.35)', line: { color: '#B14DFF', width: 1, dash: 'dot' },
+      name: L('Faixa vertical das soleiras do Taió (modelo local; indicativa)', 'Vertical range of the Taió sills (local model; indicative)'), hoveron: 'fills', hoverinfo: 'text',
+      text: L('Do topo do Irati (' + zi.toFixed(0) + ' m, plano do modelo) ao relevo médio (' + zs.toFixed(0) + ' m). Mostra só em que cotas ficam as soleiras do Taió; a largura é a da faixa indicativa, não a dos corpos.', 'From the top of the Irati (' + zi.toFixed(0) + ' m, model plane) to the mean relief (' + zs.toFixed(0) + ' m). Shows only at which elevations the Taió sills sit; the width is that of the indicative band, not of the bodies.') });
+  })();
   t.push({ type: 'scatter', mode: 'lines', x: [0, fim], y: [0, 0], line: { color: co.txt, width: 1, dash: 'dash' }, name: L('Nível do mar', 'Sea level'), hoverinfo: 'skip' });
   var lay = layoutBase(co, L('Distância ao longo da seção NW → SE (km)', 'Distance along the NW → SE section (km)'), L('Cota (m)', 'Elevation (m)'));
   lay.shapes = [{ type: 'rect', xref: 'x', yref: 'paper', x0: fim - 260, x1: fim, y0: 0, y1: 1, fillcolor: co.faixa, line: { color: co.ac, width: 1, dash: 'dot' }, layer: 'above' }];

@@ -1,13 +1,15 @@
-# Seção 2D interativa — Taió
+# Seções 2D — Taió
 
 **Versão 1.0** · Projeto *Taió Plumbing System* (Mestrado em Geologia, UFSC)
 
-🔗 **Acesso:** <https://tplumbingsystem.github.io/TPS_SEC2D/secao_interativa.html>
+🔗 **Acesso:** [Seção 2D livre](https://tplumbingsystem.github.io/TPS_SEC2D/secao_livre.html) · [Seção regional](https://tplumbingsystem.github.io/TPS_SEC2D/secao_regional.html)
+
+> A página antiga `secao_interativa.html` (cortes pré-calculados, 37 MB) foi **aposentada em 28/12/2026**: tinha um erro de script e já não era ligada ao hub. Continua no histórico do git. O gerador `gerar_secao_interativa.py` permanece, porque as outras seções o usam como biblioteca (constantes e caminhos do modelo); rodá-lo ainda gera a página antiga.
 
 Visualizador (Plotly, página única) de seções geológicas transversais sincronizadas com um mapa em planta, para a área do sistema
 intrusivo de Taió. A seção é calculada ao longo de qualquer linha de corte sobre o relevo real.
 
-## Funcionalidades
+## Funcionalidades (página antiga, aposentada)
 
 **Barra superior**
 - **Linha de corte:** quatro direções livres (horizontal, diagonais e vertical) com **controle deslizante** de deslocamento (passos de 500 m) e clique no mapa para mover o corte; **traçados A–D** fixos (digitalizados em shapefile); e **“Todos os traçados”**, que empilha as quatro seções com rótulos A–D também no mapa.
@@ -38,7 +40,7 @@ intrusivo de Taió. A seção é calculada ao longo de qualquer linha de corte s
 
 ## Uso
 
-Abra `secao_interativa.html` no navegador ou acesse a versão publicada. Use a barra superior para escolher a linha de corte; arraste o controle deslizante ou clique no mapa para deslocá-la.
+(Página antiga.) Use a barra superior para escolher a linha de corte; arraste o controle deslizante ou clique no mapa para deslocá-la.
 
 ## Regenerar os produtos
 
@@ -54,8 +56,9 @@ Dependências Python: `geopandas`, `numpy`, `pandas`, `plotly`, `rasterio`, `sci
 ## Estrutura
 
 ```
-secao_interativa.html        produto gerado
-gerar_secao_interativa.py    gerador
+secao_livre.html / secao_regional.html   produtos publicados
+gerar_secao_livre.py, gerar_secao_regional.py   geradores
+gerar_secao_interativa.py    biblioteca (constantes, caminhos) e gerador da página antiga
 assets/                      logotipo e ícones
 ```
 
@@ -99,7 +102,7 @@ A **Caroline Müller**, pelos dados de laboratório do LABLAM/UFSC, produzidos c
 
 ## Como citar
 
-> JESUS, A. H. de. **Seção 2D interativa — Taió**, versão 1.0. 2026. Projeto *Taió Plumbing System* — Mestrado em Geologia, UFSC. Disponível em: <https://tplumbingsystem.github.io/TPS_SEC2D/secao_interativa.html>.
+> JESUS, A. H. de. **Seção 2D livre — Taió**. 2026. Projeto *Taió Plumbing System* — Mestrado em Geologia, UFSC. Disponível em: <https://tplumbingsystem.github.io/TPS_SEC2D/secao_livre.html>.
 
 ## Autoria
 
@@ -117,7 +120,7 @@ Você traça até **duas seções** sobre o mapa (A–B e C–D), em linha reta 
 - **Exportar figura** (botão ⤓): PNG com a legenda ao lado, em 2× ou 4×.
 - Geração: `python gerar_secao_livre.py` (usa `secao_livre_template.html` e os dados de `gerar_secao_interativa.py`).
 - A geometria em profundidade é a do modelo esquemático da seção 2D: as camadas abaixo da superfície não são medidas.
-- A página anterior (`secao_interativa.html`) continua no repositório, mas o hub aponta para a livre.
+- A página anterior (`secao_interativa.html`) foi retirada do repositório (ver o topo).
 
 ## Geologia da seção livre: espessura variável, membros e rejeito (dez/2026)
 
