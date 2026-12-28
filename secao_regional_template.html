@@ -62,7 +62,7 @@ function desenharA() {
   }
   camada('top', 'sgb', '#2E8B57', 'Serra Geral');
   camada('sgb', 'ver', '#F2E24A', L('Pirambóia / Rosário do Sul / São Bento', 'Pirambóia / Rosário do Sul / São Bento'));
-  camada('ver', 'men', '#0E8B49', L('Gr. Itararé, Guatá e Passa Dois', 'Itararé, Guatá and Passa Dois groups'));
+  camada('ver', 'men', '#B5173D', L('Gr. Itararé, Guatá e Passa Dois', 'Itararé, Guatá and Passa Dois groups'));
   camada('men', 'lar', '#B7D6C6', L('Gr. Paraná', 'Paraná Group'));
   camada('lar', 'verm', '#DB7C28', L('Gr. Rio Ivaí', 'Rio Ivaí Group'));
   camada('verm', 'bot', '#B72D22', L('Embasamento', 'Basement'));
@@ -76,7 +76,7 @@ function desenharA() {
     var zi = m.irati.reduce(function (a, b) { return a + b; }, 0) / m.irati.length;
     var sz = PP.superficie.z.filter(function (v, i) { return PP.superficie.x[i] >= k0 && PP.superficie.x[i] <= k1; });
     var zs = sz.length ? sz.reduce(function (a, b) { return a + b; }, 0) / sz.length : zi + 430;
-    t.push({ type: 'scatter', mode: 'lines', x: [fim - 260, fim, fim, fim - 260, fim - 260], y: [zs, zs, zi, zi, zs], fill: 'toself', fillcolor: 'rgba(177,77,255,0.35)', line: { color: '#B14DFF', width: 1, dash: 'dot' },
+    t.push({ type: 'scatter', mode: 'lines', x: [fim - 260, fim, fim, fim - 260, fim - 260], y: [zs, zs, zi, zi, zs], fill: 'toself', fillcolor: 'rgba(46,139,87,0.45)', line: { color: '#2E8B57', width: 1, dash: 'dot' },
       name: L('Faixa vertical das soleiras do Taió (modelo local; indicativa)', 'Vertical range of the Taió sills (local model; indicative)'), hoveron: 'fills', hoverinfo: 'text',
       text: L('Do topo do Irati (' + zi.toFixed(0) + ' m, plano do modelo) ao relevo médio (' + zs.toFixed(0) + ' m). Mostra só em que cotas ficam as soleiras do Taió; a largura é a da faixa indicativa, não a dos corpos.', 'From the top of the Irati (' + zi.toFixed(0) + ' m, model plane) to the mean relief (' + zs.toFixed(0) + ' m). Shows only at which elevations the Taió sills sit; the width is that of the indicative band, not of the bodies.') });
   })();
@@ -102,7 +102,7 @@ function desenharB() {
     p.corpos.forEach(function (c) {
       if (Math.abs(p.off) >= RAIO) return;
       var h = Math.sqrt(RAIO * RAIO - p.off * p.off), zt = c[0], zb = Math.min(c[1], c[0] - 40);
-      t.push({ type: 'scatter', mode: 'lines', x: [p.s - h, p.s + h, p.s + h, p.s - h, p.s - h], y: [zt, zt, zb, zb, zt], fill: 'toself', fillcolor: 'rgba(177,77,255,0.45)', line: { color: '#B14DFF', width: 0.6 },
+      t.push({ type: 'scatter', mode: 'lines', x: [p.s - h, p.s + h, p.s + h, p.s - h, p.s - h], y: [zt, zt, zb, zb, zt], fill: 'toself', fillcolor: 'rgba(46,139,87,0.55)', line: { color: '#2E8B57', width: 0.6 },
         name: L('Discos esquemáticos das soleiras (raio de 30 km, extensão não medida)', 'Schematic sill discs (30 km radius, extent not measured)'), legendgroup: 'disc', showlegend: !discoShown, hoverinfo: 'text',
         text: p.nome + '<br>' + L('soleira de ', 'sill of ') + c[2] + ' m · ' + L('o disco cruza a reta a ', 'the disc crosses the line at ') + Math.abs(p.off) + ' km ' + L('do poço (corda de ', 'from the well (chord of ') + (2 * h).toFixed(0) + ' km)' });
       discoShown = true;
@@ -113,7 +113,7 @@ function desenharB() {
       name: L('Poço (até a profundidade total)', 'Well (to total depth)'), legendgroup: 'poco', showlegend: p.nome === P.pocos[0].nome, hoverinfo: 'text',
       text: p.nome + ' · ' + p.mun + '<br>' + L('boca ', 'collar ') + p.collar + ' m · ' + L('prof. total ', 'total depth ') + p.td + ' m<br>' + L('última unidade: ', 'last unit: ') + p.prof_ultima + '<br>' + L('afastamento da reta: ', 'offset from the line: ') + p.off + ' km' });
     p.corpos.forEach(function (c) {
-      t.push({ type: 'scatter', mode: 'lines', x: [p.s, p.s], y: [c[0], c[1]], line: { color: '#3EE0A5', width: 6 }, name: L('Corpos intrusivos (intervalos nos poços)', 'Intrusive bodies (well intervals)'), legendgroup: 'cor', showlegend: !sillShown,
+      t.push({ type: 'scatter', mode: 'lines', x: [p.s, p.s], y: [c[0], c[1]], line: { color: '#2E8B57', width: 6 }, name: L('Corpos intrusivos (intervalos nos poços)', 'Intrusive bodies (well intervals)'), legendgroup: 'cor', showlegend: !sillShown,
         hoverinfo: 'text', text: p.nome + '<br>' + L('corpo intrusivo ', 'intrusive body ') + c[2] + ' m · ' + L('encaixante: ', 'host: ') + c[3] });
       sillShown = true;
     });

@@ -146,4 +146,4 @@ Rejeito de falhas e variações locais do modelo de camadas não entram nesta p�
 
 ### Discos das soleiras na Seção regional
 
-No painel B, cada soleira vista nos poços ganha um disco esquemático de 30 km de raio; onde o disco cruza a reta, aparece um retângulo violeta (corda do disco, espessura mínima de 40 m). O raio não é medido. Serra Geral na cor da CPRM (`#2E8B57`) nos dois painéis.
+No painel B, cada soleira vista nos poços ganha um disco esquemático de 30 km de raio; onde o disco cruza a reta, aparece um retângulo verde (corda do disco, espessura mínima de 40 m). O raio não é medido. Serra Geral na cor da CPRM (`#2E8B57`) nos dois painéis.
