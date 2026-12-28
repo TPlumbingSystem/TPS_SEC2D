@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seção regional — Taió Plumbing System</title>
+<link rel="icon" type="image/png" href="assets/favicon.png?v=2"><link rel="shortcut icon" href="assets/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
+<style>
+ :root { --bg:__NAVY__; --painel:__PAINEL__; --txt:__TXT__; --ac:__AC__; --borda:#3A4A60; }
+ body.claro { --bg:#FFFFFF; --painel:#EAF0F7; --txt:#1A2230; --ac:#0B7BA3; --borda:#C3CCD8; }
+ * { box-sizing:border-box; }
+ html, body { height:100%; }
+ body { margin:0; background:var(--bg); color:var(--txt); font-family:__FONTE__; overflow:hidden; display:flex; flex-direction:column; }
+ #barra { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 14px; background:var(--painel); border-bottom:2px solid var(--ac); }
+ #barra h1 { font-size:15px; margin:0 8px 0 0; } #barra h1 b { color:var(--ac); }
+ .grupo { display:flex; gap:5px; align-items:center; font-size:12px; }
+ .grupo > label { opacity:.7; text-transform:uppercase; font-size:10px; letter-spacing:.06em; }
+ button, select, a.bt { background:var(--bg); color:var(--txt); border:1px solid var(--ac); border-radius:5px; padding:4px 9px; font:inherit; font-size:12px; cursor:pointer; min-height:28px; text-decoration:none; display:inline-flex; align-items:center; }
+ button.ativo { background:var(--ac); color:var(--bg); }
+ #info { font-size:12px; opacity:.92; padding:6px 14px; border-bottom:1px solid var(--borda); line-height:1.45; }
+ #info b { color:var(--ac); }
+ #paineis { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+ .painel { flex:1 1 0; min-height:0; position:relative; border-bottom:1px solid var(--borda); }
+ .painel .tit { position:absolute; top:4px; left:62px; z-index:3; font-size:12px; font-weight:700; pointer-events:none; }
+ .painel .tit span { font-weight:400; opacity:.75; }
+ .plot { width:100%; height:100%; }
+ #logo { position:fixed; top:8px; right:12px; width:46px; height:46px; border-radius:50%; border:2px solid var(--ac); z-index:5; }
+</style></head><body>
+<img id="logo" src="data:image/png;base64,__LOGO__" alt="">
+<div id="barra"><h1><b>Seção regional</b> — Bacia do Paraná e poços de SC</h1>
+ <div class="grupo"><label>Mostrar</label><button class="modo" data-m="ambas">As duas</button><button class="modo" data-m="bacia">Bacia (esquema)</button><button class="modo" data-m="pocos">Poços de SC</button></div>
+ <div class="grupo"><label>Tema</label><button class="tema ativo" data-t="escuro">Escuro</button><button class="tema" data-t="claro">Claro</button></div>
+ <div class="grupo"><a class="bt" href="https://thubaraleii.github.io/PANORAMA/panorama_3d_taio.html" title="3D regional: relevo, poços e o bloco da Bacia do Paraná (botão Abrir seção dos poços)">3D regional ↗</a></div>
+ <div class="grupo"><a class="bt" href="secao_livre.html" title="Abre a Seção 2D livre do Taió (escala de detalhe)">Seção 2D livre ↗</a></div>
+</div>
+<div id="info"></div>
+<div id="paineis">
+ <div class="painel" id="boxA"><div class="tit" id="titA"></div><div class="plot" id="pA"></div></div>
+ <div class="painel" id="boxB"><div class="tit" id="titB"></div><div class="plot" id="pB"></div></div>
+</div>
+<script>__PLOTLY__</script>
+<script>
+var D = __DADOS__;
+function en() { try { return /[?&]lang=en/.test(location.search) || localStorage.getItem('tps_lang') === 'en'; } catch (e) { return false; } }
+function L(pt, ing) { return en() ? ing : pt; }
+var EST = { modo: 'ambas', tema: 'escuro' };
+function rev(a) { return a.slice().reverse(); }
+
+function cores() {
+  var c = EST.tema === 'claro';
+  return { paper: c ? '#FFFFFF' : '#0C2945', plot: c ? '#F4F7FB' : '#071729', txt: c ? '#1A2230' : '#F1F5F9', grade: c ? '#D5DCE6' : '#1E3550',
+           poco: c ? '#1A2230' : '#F1F5F9', faixa: c ? 'rgba(11,123,163,.14)' : 'rgba(19,187,230,.16)', ac: c ? '#0B7BA3' : '#13BBE6' };
+}
+function layoutBase(co, tx, ty) {
+  return { paper_bgcolor: co.paper, plot_bgcolor: co.plot, font: { color: co.txt, family: 'Montserrat, Arial, sans-serif', size: 11 },
+    margin: { l: 62, r: 14, t: 26, b: 40 }, hovermode: 'closest', legend: { orientation: 'v', x: 1.005, xanchor: 'left', y: 0.0, yanchor: 'bottom', bgcolor: 'rgba(0,0,0,0)', font: { size: 10 } },
+    xaxis: { title: { text: tx }, gridcolor: co.grade, zeroline: false }, yaxis: { title: { text: ty }, gridcolor: co.grade, zerolinecolor: co.txt, zerolinewidth: 1 } };
+}
+
+function desenharA() {
+  var M = D.milani, C = M.contatos, x = M.x_km, co = cores(), t = [], fim = x[x.length - 1];
+  function camada(sup, inf, cor, nome) {
+    t.push({ type: 'scatter', mode: 'lines', x: x.concat(rev(x)), y: C[sup].concat(rev(C[inf])), fill: 'toself', fillcolor: cor, line: { width: 0 }, name: nome, hoveron: 'fills', hoverinfo: 'name' });
+  }
+  camada('top', 'sgb', '#8C5948', 'Serra Geral');
+  camada('sgb', 'ver', '#F2E24A', L('Pirambóia / Rosário do Sul / São Bento', 'Pirambóia / Rosário do Sul / São Bento'));
+  camada('ver', 'men', '#0E8B49', L('Gr. Itararé, Guatá e Passa Dois', 'Itararé, Guatá and Passa Dois groups'));
+  camada('men', 'lar', '#B7D6C6', L('Gr. Paraná', 'Paraná Group'));
+  camada('lar', 'verm', '#DB7C28', L('Gr. Rio Ivaí', 'Rio Ivaí Group'));
+  camada('verm', 'bot', '#B72D22', L('Embasamento', 'Basement'));
+  M.bandas.forEach(function (p, i) {
+    t.push({ type: 'scatter', mode: 'lines', x: p.map(function (q) { return q[0]; }), y: p.map(function (q) { return q[1]; }), fill: 'toself', fillcolor: '#5B3427', line: { color: '#2A140D', width: 0.6 },
+      name: L('Corpos básicos intercalados (da figura original)', 'Intercalated mafic bodies (from the source figure)'), legendgroup: 'b', showlegend: i === 0, hoveron: 'fills', hoverinfo: 'name' });
+  });
+  t.push({ type: 'scatter', mode: 'lines', x: [0, fim], y: [0, 0], line: { color: co.txt, width: 1, dash: 'dash' }, name: L('Nível do mar', 'Sea level'), hoverinfo: 'skip' });
+  var lay = layoutBase(co, L('Distância ao longo da seção NW → SE (km)', 'Distance along the NW → SE section (km)'), L('Cota (m)', 'Elevation (m)'));
+  lay.shapes = [{ type: 'rect', xref: 'x', yref: 'paper', x0: fim - 260, x1: fim, y0: 0, y1: 1, fillcolor: co.faixa, line: { color: co.ac, width: 1, dash: 'dot' }, layer: 'above' }];
+  lay.annotations = [{ x: fim - 130, y: 0.02, xref: 'x', yref: 'paper', yanchor: 'bottom', text: L('borda SE · região do Taió (posição INDICATIVA)', 'SE edge · Taió region (INDICATIVE position)'), showarrow: false, font: { size: 10, color: co.ac } },
+    { x: 8, y: 0, xref: 'x', yref: 'y', yanchor: 'bottom', xanchor: 'left', text: 'NW', showarrow: false, font: { size: 13 } }, { x: fim - 4, y: 0, xref: 'x', yref: 'y', yanchor: 'bottom', xanchor: 'right', text: 'SE', showarrow: false, font: { size: 13 } }];
+  lay.yaxis.range = [-6900, 1700]; lay.xaxis.domain = [0, 0.8]; lay.xaxis.range = [0, fim];
+  Plotly.react('pA', t, lay, { responsive: true, displaylogo: false });
+  document.getElementById('titA').innerHTML = L('A · Bacia do Paraná — esquema NW–SE <span>(digitalizado de Milani e Zalán, 1998; só esquema)</span>', 'A · Paraná Basin — NW–SE sketch <span>(digitised from Milani and Zalán, 1998; schematic only)</span>');
+}
+
+function desenharB() {
+  var P = D.pocos, co = cores(), t = [];
+  P.poligonos.forEach(function (g) {
+    t.push({ type: 'scatter', mode: 'lines', x: g.x.concat(rev(g.x)), y: g.ztopo.concat(rev(g.zbase)), fill: 'toself', fillcolor: g.cor, line: { width: 0 }, name: g.rot,
+      hoveron: 'fills', hoverinfo: 'text', text: g.rot + '<br>' + L('interpolação linear entre os poços: ', 'linear interpolation between wells: ') + g.pocos.join(', ') });
+  });
+  t.push({ type: 'scatter', mode: 'lines', x: P.superficie.x, y: P.superficie.z, line: { color: co.txt, width: 1.6 }, name: L('Superfície (cotas das bocas, interpolada)', 'Surface (well-head elevations, interpolated)'), hoverinfo: 'skip' });
+  var sillShown = false;
+  P.pocos.forEach(function (p) {
+    t.push({ type: 'scatter', mode: 'lines+markers', x: [p.s, p.s], y: [p.collar, p.collar - p.td], line: { color: co.poco, width: 1.4 }, marker: { size: [7, 6], symbol: ['circle', 'line-ew'], color: co.poco },
+      name: L('Poço (até a profundidade total)', 'Well (to total depth)'), legendgroup: 'poco', showlegend: p.nome === P.pocos[0].nome, hoverinfo: 'text',
+      text: p.nome + ' · ' + p.mun + '<br>' + L('boca ', 'collar ') + p.collar + ' m · ' + L('prof. total ', 'total depth ') + p.td + ' m<br>' + L('última unidade: ', 'last unit: ') + p.prof_ultima + '<br>' + L('afastamento da reta: ', 'offset from the line: ') + p.off + ' km' });
+    p.corpos.forEach(function (c) {
+      t.push({ type: 'scatter', mode: 'lines', x: [p.s, p.s], y: [c[0], c[1]], line: { color: '#3EE0A5', width: 6 }, name: L('Corpos intrusivos (intervalos nos poços)', 'Intrusive bodies (well intervals)'), legendgroup: 'cor', showlegend: !sillShown,
+        hoverinfo: 'text', text: p.nome + '<br>' + L('corpo intrusivo ', 'intrusive body ') + c[2] + ' m · ' + L('encaixante: ', 'host: ') + c[3] });
+      sillShown = true;
+    });
+  });
+  t.push({ type: 'scatter', mode: 'lines', x: P.modelo.x, y: P.modelo.irati, line: { color: co.txt, width: 2, dash: 'dash' }, name: L('Plano do modelo do Taió: topo do Irati', 'Taió model plane: Irati top'), hoverinfo: 'skip' });
+  t.push({ type: 'scatter', mode: 'lines', x: P.modelo.x, y: P.modelo.base_rb, line: { color: co.txt, width: 2, dash: 'dot' }, name: L('Plano do modelo do Taió: base do Rio Bonito', 'Taió model plane: Rio Bonito base'), hoverinfo: 'skip' });
+  var mp = P.mapa, e0 = Math.min.apply(null, mp.e), e1 = Math.max.apply(null, mp.e), n0 = Math.min.apply(null, mp.n), n1 = Math.max.apply(null, mp.n);
+  var comMapa = EST.modo === 'pocos';
+  if (comMapa) t.push({ type: 'scatter', xaxis: 'x2', yaxis: 'y2', mode: 'lines', x: mp.linha.map(function (q) { return q[0] / 1000; }), y: mp.linha.map(function (q) { return q[1] / 1000; }), line: { color: co.ac, width: 1.5 }, name: L('Reta da seção', 'Section line'), showlegend: false, hoverinfo: 'skip' });
+  if (comMapa) t.push({ type: 'scatter', xaxis: 'x2', yaxis: 'y2', mode: 'lines', x: [mp.taio[0], mp.taio[2], mp.taio[2], mp.taio[0], mp.taio[0]].map(function (v) { return v / 1000; }), y: [mp.taio[1], mp.taio[1], mp.taio[3], mp.taio[3], mp.taio[1]].map(function (v) { return v / 1000; }), line: { color: '#FFB000', width: 1.6 }, name: L('Área do modelo do Taió', 'Taió model area'), showlegend: false, hoverinfo: 'skip' });
+  if (comMapa) t.push({ type: 'scatter', xaxis: 'x2', yaxis: 'y2', mode: 'markers', x: mp.e.map(function (v) { return v / 1000; }), y: mp.n.map(function (v) { return v / 1000; }), marker: { size: 6, color: co.poco }, text: mp.nomes, hoverinfo: 'text', showlegend: false });
+  var lay = layoutBase(co, L('Distância ao longo da reta W → E (km, projeção dos poços)', 'Distance along the W → E line (km, wells projected)'), L('Cota (m)', 'Elevation (m)'));
+  lay.xaxis.domain = [0, 0.8]; lay.xaxis.range = [P.extensao[0] - 10, P.extensao[1] + 12];
+  if (comMapa) lay.xaxis2 = { domain: [0.835, 0.995], anchor: 'y2', range: [e0 / 1000 - 25, e1 / 1000 + 25], gridcolor: co.grade, title: { text: 'E (km)', font: { size: 9 } }, tickfont: { size: 8 }, nticks: 4 };
+  if (comMapa) lay.yaxis2 = { domain: [0.5, 0.97], anchor: 'x2', scaleanchor: 'x2', gridcolor: co.grade, title: { text: 'N (km)', font: { size: 9 } }, tickfont: { size: 8 }, nticks: 4 };
+  lay.legend.y = 0.0; lay.legend.x = 0.83; lay.legend.font = { size: 9 }; lay.legend.tracegroupgap = 0;
+  lay.shapes = [{ type: 'rect', xref: 'x', yref: 'paper', x0: P.taio.x0, x1: P.taio.x1, y0: 0, y1: 1, fillcolor: co.faixa, line: { color: co.ac, width: 1, dash: 'dot' }, layer: 'above' }];
+  lay.annotations = [{ x: (P.taio.x0 + P.taio.x1) / 2, y: 0.02, xref: 'x', yref: 'paper', yanchor: 'bottom', text: L('área do modelo do Taió (projetada; centro a ' + P.taio.off_centro + ' km da reta)', 'Taió model area (projected; centre ' + P.taio.off_centro + ' km off the line)'), showarrow: false, font: { size: 10, color: co.ac } }];
+  Plotly.react('pB', t, lay, { responsive: true, displaylogo: false });
+  document.getElementById('titB').innerHTML = L('B · Seção de poços ANP de Santa Catarina <span>(azimute ' + P.azimute + '°, ' + P.pocos.length + ' poços; entre poços é interpolação)</span>', 'B · ANP well section, Santa Catarina <span>(azimuth ' + P.azimute + '°, ' + P.pocos.length + ' wells; interpolated between wells)</span>');
+}
+
+function aplicar() {
+  document.body.classList.toggle('claro', EST.tema === 'claro');
+  var A = document.getElementById('boxA'), B = document.getElementById('boxB');
+  A.style.display = EST.modo === 'pocos' ? 'none' : ''; B.style.display = EST.modo === 'bacia' ? 'none' : '';
+  document.querySelectorAll('.modo').forEach(function (b) { b.classList.toggle('ativo', b.dataset.m === EST.modo); });
+  document.querySelectorAll('.tema').forEach(function (b) { b.classList.toggle('ativo', b.dataset.t === EST.tema); });
+  document.getElementById('info').innerHTML = L(
+    '<b>O que é dado e o que é esquema.</b> <b>B</b>: topos de unidade e corpos intrusivos <b>medidos nos poços</b> (ANP/CPRM, só leitura); entre poços e abaixo do fundo de cada poço <b>não há controle</b>, a interpolação é linear. ' +
+    '<b>A</b>: esquema da bacia <b>digitalizado de uma figura publicada</b> (contatos por cor, sem cota medida por nós); a faixa do Taió é indicativa. As linhas tracejadas em B são o <b>plano regional usado no modelo do Taió</b>, só para comparação (o centro do Taió fica a ' + D.pocos.taio.off_centro + ' km da reta). Rejeito de falhas e variações do modelo do Taió não entram aqui.',
+    '<b>What is data and what is sketch.</b> <b>B</b>: unit tops and intrusive bodies <b>measured in wells</b> (ANP/CPRM, read-only); between wells and below each well\'s total depth <b>there is no control</b>, interpolation is linear. ' +
+    '<b>A</b>: basin sketch <b>digitised from a published figure</b> (colour-based contacts, no elevation measured by us); the Taió band is indicative. Dashed lines in B are the <b>regional plane used in the Taió model</b>, for comparison only (the Taió centre is ' + D.pocos.taio.off_centro + ' km off the line). Fault throw and local variations of the Taió model are not included here.');
+  desenharA(); desenharB();
+  setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+}
+document.querySelectorAll('.modo').forEach(function (b) { b.addEventListener('click', function () { EST.modo = b.dataset.m; aplicar(); }); });
+document.querySelectorAll('.tema').forEach(function (b) { b.addEventListener('click', function () { EST.tema = b.dataset.t; aplicar(); }); });
+window.addEventListener('tps-lang', aplicar);
+aplicar();
+</script></body></html>

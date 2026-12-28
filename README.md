@@ -131,3 +131,12 @@ A seção livre deixou de ser "plano paralelo" perfeito. Três mudanças, todas 
 - **Rejeito das falhas.** Cada falha da CPRM com 2 km ou mais desloca os contatos como um degrau com arrasto de ~150 m. O rejeito é **hipotético** (não existe rejeito medido): vai de 0 a 40 m (padrão 10 m), é máximo no meio da falha, zero nas pontas e cresce com o comprimento (satura em 6 km). O lado abatido segue a direção do traço (bloco à esquerda do vetor desce) e pode ser invertido pelo botão ⇄. Os contatos mapeados batem com o plano médio em ±5 m (p5–p95), então rejeitos acima de ~10 m já contradizem o mapa; por isso o padrão é pequeno. Isso não foi testado especificamente junto às falhas. Fraturas e falhas curtas continuam só como linha.
 
 Fontes: poços ANP (planilha acima), CPRM folha Criciúma SH.22-X-B (Rel_Criciuma.pdf), Costa (2015, TCC UFSC), Milani (1997) como regra qualitativa de forma (cunhas e interdigitações; sem escala).
+
+## Seção regional (`secao_regional.html`)
+
+Duas escalas numa página (`gerar_secao_regional.py`):
+
+- **A, Bacia do Paraná (esquema NW–SE, ~1170 km):** a Figura 7 de Morelatto (2017, ANP/R15), que reproduz Milani e Zalán (1998, modificado de Raffaelli et al., 1996), **digitalizada e simplificada por classe de cor** (contatos entre os grupos e os corpos básicos intercalados da própria figura). Os dados simplificados estão em `dados_regionais/milani_esquema.json`. É esquema: serve para mostrar a arquitetura da bacia, não para medir. A faixa do Taió é **indicativa**: a figura original não a marca.
+- **B, poços ANP de Santa Catarina (~260 km, W→E):** topos de unidade e intervalos de corpos intrusivos de 11 poços (`2_Banco_de_Dados/dados_base/pocos_ANP_isolados.xlsx`, só leitura), projetados numa reta de mínimos quadrados. Entre poços a interpolação é linear e abaixo do fundo de cada poço não há controle. O centro do Taió fica a ~67 km da reta. As linhas tracejadas são o plano regional usado no modelo do Taió (topo do Irati e base do Rio Bonito), só para comparar com os poços.
+
+Rejeito de falhas e variações locais do modelo de camadas não entram nesta página.
