@@ -60,14 +60,14 @@ function desenharA() {
   function camada(sup, inf, cor, nome) {
     t.push({ type: 'scatter', mode: 'lines', x: x.concat(rev(x)), y: C[sup].concat(rev(C[inf])), fill: 'toself', fillcolor: cor, line: { width: 0 }, name: nome, hoveron: 'fills', hoverinfo: 'name' });
   }
-  camada('top', 'sgb', '#8C5948', 'Serra Geral');
+  camada('top', 'sgb', '#2E8B57', 'Serra Geral');
   camada('sgb', 'ver', '#F2E24A', L('Pirambóia / Rosário do Sul / São Bento', 'Pirambóia / Rosário do Sul / São Bento'));
   camada('ver', 'men', '#0E8B49', L('Gr. Itararé, Guatá e Passa Dois', 'Itararé, Guatá and Passa Dois groups'));
   camada('men', 'lar', '#B7D6C6', L('Gr. Paraná', 'Paraná Group'));
   camada('lar', 'verm', '#DB7C28', L('Gr. Rio Ivaí', 'Rio Ivaí Group'));
   camada('verm', 'bot', '#B72D22', L('Embasamento', 'Basement'));
   M.bandas.forEach(function (p, i) {
-    t.push({ type: 'scatter', mode: 'lines', x: p.map(function (q) { return q[0]; }), y: p.map(function (q) { return q[1]; }), fill: 'toself', fillcolor: '#5B3427', line: { color: '#2A140D', width: 0.6 },
+    t.push({ type: 'scatter', mode: 'lines', x: p.map(function (q) { return q[0]; }), y: p.map(function (q) { return q[1]; }), fill: 'toself', fillcolor: '#2E8B57', line: { color: '#123D26', width: 0.6 },
       name: L('Corpos básicos intercalados (da figura original)', 'Intercalated mafic bodies (from the source figure)'), legendgroup: 'b', showlegend: i === 0, hoveron: 'fills', hoverinfo: 'name' });
   });
   t.push({ type: 'scatter', mode: 'lines', x: [0, fim], y: [0, 0], line: { color: co.txt, width: 1, dash: 'dash' }, name: L('Nível do mar', 'Sea level'), hoverinfo: 'skip' });
@@ -87,7 +87,17 @@ function desenharB() {
       hoveron: 'fills', hoverinfo: 'text', text: g.rot + '<br>' + L('interpolação linear entre os poços: ', 'linear interpolation between wells: ') + g.pocos.join(', ') });
   });
   t.push({ type: 'scatter', mode: 'lines', x: P.superficie.x, y: P.superficie.z, line: { color: co.txt, width: 1.6 }, name: L('Superfície (cotas das bocas, interpolada)', 'Surface (well-head elevations, interpolated)'), hoverinfo: 'skip' });
-  var sillShown = false;
+  var sillShown = false, RAIO = 30, discoShown = false;   // raio esquemático (km) dos discos das soleiras: NÃO medido
+  P.pocos.forEach(function (p) {
+    p.corpos.forEach(function (c) {
+      if (Math.abs(p.off) >= RAIO) return;
+      var h = Math.sqrt(RAIO * RAIO - p.off * p.off), zt = c[0], zb = Math.min(c[1], c[0] - 40);
+      t.push({ type: 'scatter', mode: 'lines', x: [p.s - h, p.s + h, p.s + h, p.s - h, p.s - h], y: [zt, zt, zb, zb, zt], fill: 'toself', fillcolor: 'rgba(177,77,255,0.45)', line: { color: '#B14DFF', width: 0.6 },
+        name: L('Discos esquemáticos das soleiras (raio de 30 km, extensão não medida)', 'Schematic sill discs (30 km radius, extent not measured)'), legendgroup: 'disc', showlegend: !discoShown, hoverinfo: 'text',
+        text: p.nome + '<br>' + L('soleira de ', 'sill of ') + c[2] + ' m · ' + L('o disco cruza a reta a ', 'the disc crosses the line at ') + Math.abs(p.off) + ' km ' + L('do poço (corda de ', 'from the well (chord of ') + (2 * h).toFixed(0) + ' km)' });
+      discoShown = true;
+    });
+  });
   P.pocos.forEach(function (p) {
     t.push({ type: 'scatter', mode: 'lines+markers', x: [p.s, p.s], y: [p.collar, p.collar - p.td], line: { color: co.poco, width: 1.4 }, marker: { size: [7, 6], symbol: ['circle', 'line-ew'], color: co.poco },
       name: L('Poço (até a profundidade total)', 'Well (to total depth)'), legendgroup: 'poco', showlegend: p.nome === P.pocos[0].nome, hoverinfo: 'text',

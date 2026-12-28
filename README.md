@@ -140,3 +140,7 @@ Duas escalas numa página (`gerar_secao_regional.py`):
 - **B, poços ANP de Santa Catarina (~260 km, W→E):** topos de unidade e intervalos de corpos intrusivos de 11 poços (`2_Banco_de_Dados/dados_base/pocos_ANP_isolados.xlsx`, só leitura), projetados numa reta de mínimos quadrados. Entre poços a interpolação é linear e abaixo do fundo de cada poço não há controle. O centro do Taió fica a ~67 km da reta. As linhas tracejadas são o plano regional usado no modelo do Taió (topo do Irati e base do Rio Bonito), só para comparar com os poços.
 
 Rejeito de falhas e variações locais do modelo de camadas não entram nesta página.
+
+### Discos das soleiras na Seção regional
+
+No painel B, cada soleira vista nos poços ganha um disco esquemático de 30 km de raio; onde o disco cruza a reta, aparece um retângulo violeta (corda do disco, espessura mínima de 40 m). O raio não é medido. Serra Geral na cor da CPRM (`#2E8B57`) nos dois painéis.

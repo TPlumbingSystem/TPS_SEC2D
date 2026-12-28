@@ -28,7 +28,7 @@ TAIO = (582500.0, 6995000.0, 604500.0, 7029000.0)   # janela do modelo (UTM 22S)
 # unidades dos poços, de cima para baixo: (coluna, rótulo, cor). Cores das unidades do projeto mantidas (Serra Alta/Irati/Palermo/Rio Bonito);
 # as demais são cores neutras só deste esquema.
 UNIDADES = [
-    ("Gp_SerraGeral", "Serra Geral", "#8C5948"),
+    ("Gp_SerraGeral", "Serra Geral", "#2E8B57"),   # cor da CPRM (SIG SC) para a Serra Geral
     ("Fm_Botucatu", "Botucatu", "#E8D27A"),
     ("Fm_Piramboia", "Pirambóia", "#F2E24A"),
     ("Fm_RosarioDoSul", "Rosário do Sul", "#E3C65A"),
