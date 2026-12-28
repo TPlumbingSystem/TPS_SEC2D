@@ -144,6 +144,6 @@ Duas escalas numa página (`gerar_secao_regional.py`):
 
 Rejeito de falhas e variações locais do modelo de camadas não entram nesta página.
 
-### Discos das soleiras na Seção regional
+### Soleiras e embasamento na Seção regional (painel B)
 
-No painel B, cada soleira vista nos poços ganha um disco esquemático de 30 km de raio; onde o disco cruza a reta, aparece um retângulo verde (corda do disco, espessura mínima de 40 m). O raio não é medido. Serra Geral na cor da CPRM (`#2E8B57`) nos dois painéis.
+Faixa vermelha de 500 m de embasamento abaixo do piso das unidades (esquema: sem controle abaixo do fundo dos poços). Soleiras: só poços a menos de 15 km da reta participam; cada corpo vai de um poço a outro (mesma encaixante, cotas mais próximas), sobe ou desce na diagonal entre eles e afila a zero 4 km além dos poços; corpos sem par viram lentes centradas no poço. Tudo é recortado pela seção, espessura mínima de 40 m no desenho. **A continuidade entre poços e o buffer de 15 km são hipótese de desenho, não medida.** Serra Geral na cor da CPRM (`#2E8B57`), Itararé em bege.

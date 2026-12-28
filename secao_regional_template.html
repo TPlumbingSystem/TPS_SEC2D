@@ -97,16 +97,15 @@ function desenharB() {
       hoveron: 'fills', hoverinfo: 'text', text: g.rot + '<br>' + L('interpolação linear entre os poços: ', 'linear interpolation between wells: ') + g.pocos.join(', ') });
   });
   t.push({ type: 'scatter', mode: 'lines', x: P.superficie.x, y: P.superficie.z, line: { color: co.txt, width: 1.6 }, name: L('Superfície (cotas das bocas, interpolada)', 'Surface (well-head elevations, interpolated)'), hoverinfo: 'skip' });
-  var sillShown = false, RAIO = 30, discoShown = false;   // raio esquemático (km) dos discos das soleiras: NÃO medido
-  P.pocos.forEach(function (p) {
-    p.corpos.forEach(function (c) {
-      if (Math.abs(p.off) >= RAIO) return;
-      var h = Math.sqrt(RAIO * RAIO - p.off * p.off), zt = c[0], zb = Math.min(c[1], c[0] - 40);
-      t.push({ type: 'scatter', mode: 'lines', x: [p.s - h, p.s + h, p.s + h, p.s - h, p.s - h], y: [zt, zt, zb, zb, zt], fill: 'toself', fillcolor: 'rgba(46,139,87,0.55)', line: { color: '#2E8B57', width: 0.6 },
-        name: L('Discos esquemáticos das soleiras (raio de 30 km, extensão não medida)', 'Schematic sill discs (30 km radius, extent not measured)'), legendgroup: 'disc', showlegend: !discoShown, hoverinfo: 'text',
-        text: p.nome + '<br>' + L('soleira de ', 'sill of ') + c[2] + ' m · ' + L('o disco cruza a reta a ', 'the disc crosses the line at ') + Math.abs(p.off) + ' km ' + L('do poço (corda de ', 'from the well (chord of ') + (2 * h).toFixed(0) + ' km)' });
-      discoShown = true;
-    });
+  var sillShown = false;
+  // embasamento (esquema): faixa de 500 m abaixo do piso das unidades; sem controle abaixo do fundo dos poços
+  t.push({ type: 'scatter', mode: 'lines', x: P.embasamento.x.concat(rev(P.embasamento.x)), y: P.embasamento.ztopo.concat(rev(P.embasamento.zbase)), fill: 'toself', fillcolor: '#B72D22', line: { width: 0 },
+    name: L('Embasamento (esquema; sem controle abaixo do fundo dos poços)', 'Basement (sketch; no control below the well bottoms)'), hoveron: 'fills', hoverinfo: 'name' });
+  // soleiras: correlação ESQUEMÁTICA entre poços (extensão e continuidade não medidas), recortadas pela seção
+  P.soleiras.forEach(function (q, i) {
+    t.push({ type: 'scatter', mode: 'lines', x: q.x, y: q.z, fill: 'toself', fillcolor: '#2E8B57', line: { color: '#123D26', width: 0.8 },
+      name: L('Soleiras (correlação esquemática entre poços; extensão não medida)', 'Sills (schematic correlation between wells; extent not measured)'), legendgroup: 'disc', showlegend: i === 0, hoveron: 'fills', hoverinfo: 'text',
+      text: q.rot + '<br>' + L('encaixante: ', 'host: ') + q.host + '<br>' + L('espessura nos poços ~', 'thickness in the wells ~') + q.esp + ' m (' + L('desenhada com no mínimo 40 m', 'drawn at 40 m minimum') + ')' });
   });
   P.pocos.forEach(function (p) {
     t.push({ type: 'scatter', mode: 'lines+markers', x: [p.s, p.s], y: [p.collar, p.collar - p.td], line: { color: co.poco, width: 1.4 }, marker: { size: [7, 6], symbol: ['circle', 'line-ew'], color: co.poco },
