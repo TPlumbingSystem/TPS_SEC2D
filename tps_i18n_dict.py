@@ -427,3 +427,56 @@ DICT.update({
     "Seção 2D livre": "Free 2D section",
     "Duas seções 2D traçadas por você sobre o mapa (retas ou com vértices), com relevo, camadas sedimentares, intrusivas, estruturas CPRM, pontos de campo e geoquímica projetados no corredor. Exporta a figura com legenda.": "Two 2D sections you draw on the map (straight or with vertices), showing relief, sedimentary layers, intrusives, CPRM structures, and field and geochemistry points projected within a corridor. Exports the figure with a legend.",
 })
+
+# --- Dashboard: estruturas (estereograma e rosetas) ---
+DICT.update({
+    "Estruturas — estereograma e rosetas de direção": "Structures — stereogram and direction rosettes",
+    "Medidas de campo (rumo e mergulho) e lineamentos da CPRM. A convenção de rumo é suposta e está escrita no gráfico; rosetas de linhas: comprimento em classes de 10°, na área de estudo + 5 km.":
+        "Field measurements (strike and dip) and CPRM lineaments. The strike convention is assumed and is written on the chart; line rosettes: length in 10° classes, study area + 5 km.",
+    "Estereograma — polos das medidas de campo": "Stereogram — poles of field measurements",
+    "Acamamento sedimentar": "Sedimentary bedding", "Contato soleira–encaixante": "Sill–host-rock contact",
+    "Fábrica interna da intrusão": "Internal fabric of the intrusion", "Fratura / falha": "Fracture / fault",
+    "Densidade de polos do acamamento (indicativa)": "Bedding pole density (indicative)",
+    "Falhas (CPRM)": "Faults (CPRM)", "Fraturas (CPRM)": "Fractures (CPRM)", "Diques (CPRM)": "Dikes (CPRM)",
+    "Lineamentos locais (+)": "Local lineaments (+)", "Lineamentos locais (−)": "Local lineaments (−)",
+    "Rumo das estruturas de campo": "Strike of field structures",
+    "Rumo do acamamento (campo)": "Strike of bedding (field)",
+})
+for _pt, _en in (("Acamamento sedimentar", "Sedimentary bedding"), ("Contato soleira–encaixante", "Sill–host-rock contact"),
+                 ("Fábrica interna da intrusão", "Internal fabric of the intrusion"), ("Fratura / falha", "Fracture / fault")):
+    RX.append([r"^" + _pt + r" \(n=(\d+)\)$", "", _en + " (n=$1)"])
+RX.append([r"^Projeção equiárea \(Schmidt\), hemisfério inferior · (\d+) medidas de campo \(polos dos planos\)\. .*$", "",
+           "Equal-area projection (Schmidt), lower hemisphere · $1 field measurements (poles of the planes). Strike by the right-hand rule: assumed convention, not recorded in the database. White contours = relative density of bedding poles (max = 100), indicative, no significance test."])
+RX.append([r"^([\d.]+) km · preferencial (\d+)–(\d+)°$", "", "$1 km · preferred $2–$3°"])
+RX.append([r"^([\d.]+) medidas · preferencial (\d+)–(\d+)°$", "", "$1 measurements · preferred $2–$3°"])
+
+# --- Webmap: barra reorganizada e legenda recolhivel ---
+DICT.update({
+    "Limpar": "Clear", "Desliga todas as camadas": "Turns all layers off", "Mostra ou esconde a legenda": "Shows or hides the legend",
+    "Recolhe ou expande a legenda": "Collapses or expands the legend", "clique nos itens p/ ligar/desligar": "click items to toggle",
+})
+DICT.setdefault("Legenda", "Legend")
+
+# --- Zoom 3D (detalhe) e pagina Horst/Dominio sul ---
+DICT.update({
+    "Cubo (drone)": "Cube (drone)", "Bela Vista ↗": "Bela Vista ↗", "Setor Norte ↗": "North sector ↗",
+    "Cubo geológico interpretado sobre o relevo do drone — Bela Vista": "Interpreted geological cube over the drone relief — Bela Vista",
+    "Cubo geológico interpretado sobre o relevo do drone — Setor Norte (pedreira)": "Interpreted geological cube over the drone relief — North sector (quarry)",
+    "Horst e Domínio sul ↗": "Horst and South domain ↗", "Zoom 3D (detalhe) ↗": "Zoom 3D (detail) ↗",
+    "Zoom 3D — Taió · detalhe": "Zoom 3D — Taió · detail", "Horst e Domínio sul — Taió": "Horst and South domain — Taió",
+    "Horst e Domínio sul": "Horst and South domain", "Zoom 3D": "Zoom 3D",
+})
+
+DICT.update({
+    'Três blocos 3D de detalhe — Bela Vista, Pechincha e Domínio norte — com relevo real, empilhamento sedimentar, soleiras, diques, lineamentos, pontos de campo e poços, mais os cubos geológicos sobre o relevo do drone. O Horst e o Domínio sul ficam em página própria.': 'Three 3D detail blocks — Bela Vista, Pechincha and North domain — with real relief, sedimentary stacking, sills, dikes, lineaments, field points and wells, plus the geological cubes over the drone relief. The Horst and the South domain are on their own page.',
+    'Painel com dados geoquímicos do sistema intrusivo de Taió, com visualizações para exploração dos elementos e relações geoquímicas, áreas e volumes dos corpos intrusivos, estereograma e rosetas de direção das estruturas.': 'Panel with geochemical data of the Taió intrusive system, with views to explore elements and geochemical relations, areas and volumes of the intrusive bodies, and a stereogram and direction rosettes of the structures.',
+})
+
+DICT.update({
+    "Modelo geológico": "Geological model", "Espessura variável": "Variable thickness", "Membros": "Members", "Rejeito das falhas": "Fault throw",
+    "0 (sem deslocar)": "0 (no offset)",
+    "Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)": "Unit thickness varies laterally (trend measured in wells + hypothetical local variation)",
+    "Contatos internos do Rio Bonito (3 membros) e do Irati (2)": "Internal contacts of the Rio Bonito (3 members) and Irati (2)",
+    "Deslocamento vertical HIPOTÉTICO das falhas da CPRM — não há rejeito medido": "HYPOTHETICAL vertical offset of the CPRM faults — no throw has been measured",
+    "Inverter o lado abatido das falhas (a polaridade é hipótese)": "Flip the down-thrown side of the faults (polarity is a hypothesis)",
+})

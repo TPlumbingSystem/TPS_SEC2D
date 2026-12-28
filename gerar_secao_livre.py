@@ -5,6 +5,9 @@ fixas + 4 traçados), o que dava um HTML de ~38 MB e nenhuma liberdade. Aqui o m
 polígonos das intrusivas, constantes das camadas) e o corte de QUALQUER linha — reta ou poligonal — é calculado em JavaScript.
 Até duas seções ao mesmo tempo (A–B e C–D), na mesma escala vertical, para comparar.
 
+Novo (dez/2026): espessuras variam de lado a lado (tendência medida nos poços + variação local hipotética), Rio Bonito e Irati
+ganham membros e as falhas da CPRM deslocam um pouco os contatos (rejeito HIPOTÉTICO, ajustável).
+
 O modelo é o mesmo da seção antiga (mesmas constantes, importadas dela): contatos das formações = plano regional inclinado
 (tendência do contato Teresina/Serra Alta) erodido pelo relevo; soleira e finger vão do relevo até o topo da Irati (piso de
 27 m); dique desce até o piso do bloco; depósito quaternário = faixa de 30 m onde o relevo está abaixo de 450 m.
@@ -28,6 +31,7 @@ from shapely.geometry import LineString, box
 
 AQUI = Path(__file__).parent
 sys.path.insert(0, str(AQUI))
+import modelo_camadas as MC
 import gerar_secao_interativa as S   # constantes e caminhos do modelo (a antiga continua intacta)
 
 itx = S.itx
@@ -105,18 +109,9 @@ def montar_dados():
             tx = f"<b>{r.amostra}</b> ({r.classificacao_ti})<br>TiO₂ {r.TiO2:.2f}% · SiO₂ {r.SiO2:.1f}%"
             geoq.append([round(float(r.utm_e), 1), round(float(r.utm_n), 1), 1 if alto else 0, tx])
 
-    estruturas = []
-    if S.GEOLOGIA_REGIONAL_GPKG.exists():
-        g = gpd.read_file(S.GEOLOGIA_REGIONAL_GPKG, layer="estrutura")
-        g = g[g["categoria"].isin(["Falha", "Fratura"])]
-        janela = box(S.X_MIN - 3000, S.Y_MIN - 3000, S.X_MAX + 3000, S.Y_MAX + 3000)
-        for row in g.itertuples():
-            inter = row.geometry.intersection(janela)
-            for parte in ([inter] if inter.geom_type == "LineString" else list(getattr(inter, "geoms", []))):
-                if parte.geom_type == "LineString" and parte.length > 50:
-                    c = list(parte.coords)
-                    for a, b in zip(c[:-1], c[1:]):
-                        estruturas.append([round(a[0]), round(a[1]), round(b[0]), round(b[1]), 0 if row.categoria == "Falha" else 1])
+    mc = MC.gerar_dados(S)   # tendencias dos pocos + estruturas CPRM com identidade + parametros (modelo_camadas.py, compartilhado com o 3D)
+    MC.ARQ_DADOS.write_text(json.dumps(mc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    estruturas = mc['estruturas']
 
     tracados = []
     if S.TRACADOS_SHP.exists():
@@ -133,6 +128,7 @@ def montar_dados():
         tilt=dict(a=S.TREND_A, b=S.TREND_B, x0=S.TREND_X0, y0=S.TREND_Y0, zref=S.Z_REF_TILT),
         quat=dict(cor=S.COR_QUATERNARIO, limiar=S.QUATERNARIO_LIMIAR, esp=S.QUATERNARIO_ESPESSURA),
         sill_min=S.ESPESSURA_MINIMA_SILL,
+        geo=dict(par=mc['par'], pocos=mc['pocos'], centro=mc['centro']),
         classes=classes, geologia=geologia, hipso=S.CORES_HIPSOMETRICAS,
         campo=campo, geoq=geoq, cor_ti=[S.COR_TI_BAIXO, S.COR_TI_ALTO], estruturas=estruturas, tracados=tracados,
         satelite=satelite_jpeg(),

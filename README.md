@@ -118,3 +118,16 @@ Você traça até **duas seções** sobre o mapa (A–B e C–D), em linha reta 
 - Geração: `python gerar_secao_livre.py` (usa `secao_livre_template.html` e os dados de `gerar_secao_interativa.py`).
 - A geometria em profundidade é a do modelo esquemático da seção 2D: as camadas abaixo da superfície não são medidas.
 - A página anterior (`secao_interativa.html`) continua no repositório, mas o hub aponta para a livre.
+
+## Geologia da seção livre: espessura variável, membros e rejeito (dez/2026)
+
+A seção livre deixou de ser "plano paralelo" perfeito. Três mudanças, todas ligáveis/desligáveis na barra:
+
+- **Espessura variável.** Os contatos de cada unidade deixam de ser paralelos. Duas partes, rotuladas na própria tela:
+  - *tendência MEDIDA*: regressão da espessura de cada unidade contra E e N nos 11 poços ANP (`pocos_ANP_isolados.xlsx`, aba `Topos_unidades`). Só entra quem tem R² ≥ 0,5: hoje só o **Rio Bonito** (R² 0,82; engrossa ~0,7 m/km para leste e ~0,4 m/km para norte). Irati (R² 0,13) e Palermo (R² 0,07) não têm tendência regional;
+  - *variação local HIPOTÉTICA*: soma de 4 ondas suaves (14, 9, 6 e 4 km) com fase própria por unidade, amplitude de 10 % da espessura (6 % no Irati, que no relatório Criciúma é muito constante). Não é dado.
+  - Perto da superfície o contato segue o mapa (peso que vai de 0 a 1 entre 0 e 120 m de profundidade), então os afloramentos continuam iguais ao mapa geológico.
+- **Membros.** Rio Bonito em Siderópolis (45 %), Paraguaçu (32 %) e Triunfo (23 %), pelas médias do relatório da folha Criciúma (CPRM); Irati em Assistência (55 %, ~30 m) e Taquaral (45 %), de Costa (2015). São linhas pontilhadas internas, sem mudar a cor das unidades. As proporções valem para Criciúma/Bom Retiro; em Taió são **hipótese**.
+- **Rejeito das falhas.** Cada falha da CPRM com 2 km ou mais desloca os contatos como um degrau com arrasto de ~150 m. O rejeito é **hipotético** (não existe rejeito medido): vai de 0 a 40 m (padrão 10 m), é máximo no meio da falha, zero nas pontas e cresce com o comprimento (satura em 6 km). O lado abatido segue a direção do traço (bloco à esquerda do vetor desce) e pode ser invertido pelo botão ⇄. Os contatos mapeados batem com o plano médio em ±5 m (p5–p95), então rejeitos acima de ~10 m já contradizem o mapa; por isso o padrão é pequeno. Isso não foi testado especificamente junto às falhas. Fraturas e falhas curtas continuam só como linha.
+
+Fontes: poços ANP (planilha acima), CPRM folha Criciúma SH.22-X-B (Rel_Criciuma.pdf), Costa (2015, TCC UFSC), Milani (1997) como regra qualitativa de forma (cunhas e interdigitações; sem escala).

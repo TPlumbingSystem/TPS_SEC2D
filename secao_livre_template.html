@@ -33,6 +33,8 @@
   <select id="pre1" title="Traçado pronto"></select><button id="des1">Desenhar</button><button id="inv1" title="Inverter o sentido">⇄</button></div>
  <div class="grupo"><label>Mapa</label><button class="fundo ativo" data-f="sat">Satélite</button><button class="fundo" data-f="geo">Geologia</button><button class="fundo" data-f="hipso">Hipsometria</button></div>
  <div class="grupo"><label>Camadas</label><button class="cam ativo" data-m="campo">Campo</button><button class="cam ativo" data-m="geoq">Geoquímica</button><button class="cam ativo" data-m="est">Estruturas CPRM</button></div>
+ <div class="grupo"><label>Modelo geológico</label><button class="cam ativo" data-m="var" title="Espessura das unidades varia de um lado a outro (tendência medida nos poços + variação local hipotética)">Espessura variável</button><button class="cam ativo" data-m="mem" title="Contatos internos do Rio Bonito (3 membros) e do Irati (2)">Membros</button>
+  <label>Rejeito das falhas</label><select id="rej" title="Deslocamento vertical HIPOTÉTICO das falhas da CPRM — não há rejeito medido"><option value="0">0 (sem deslocar)</option><option value="5">5 m</option><option value="10" selected>10 m</option><option value="20">20 m</option><option value="40">40 m</option></select><button id="flip" title="Inverter o lado abatido das falhas (a polaridade é hipótese)">⇄</button></div>
  <div class="grupo"><label>Corredor</label><select id="corredor"><option value="100">100 m</option><option value="250" selected>250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></div>
  <div class="grupo"><label>Exagero vertical</label><select id="ve"><option value="0">Auto (preencher)</option><option value="1">1× (real)</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10">10×</option></select></div>
  <div class="grupo"><label><input type="checkbox" id="igual" checked> Mesma escala nas duas</label></div>
@@ -114,13 +116,90 @@ function projetar(pts, cum, x, y) {               // ponto mais próximo da poli
   return melhor;
 }
 
+// ---- geologia da seção: espessura variável, membros e rejeito (ver README)
+var PAR = D.geo.par;
+function suave(v) { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }
+function campoLocal(k, x, y) {                    // campo suave quase-aleatório (−1…1), diferente para cada unidade; sem repetição visível
+  var v = 0, j;
+  for (j = 0; j < 4; j++) {
+    var o = PAR.ondas[j], ang = o[1] + k * 0.83, ph = 6.283185307179586 * ((k * 0.37 + j * 0.61) % 1);
+    v += o[2] * Math.sin(6.283185307179586 * (x * Math.cos(ang) + y * Math.sin(ang)) / o[0] + ph);
+  }
+  return v;
+}
+function variacao(k, x, y) {                      // variação (m) da espessura da unidade k (0 = Teresina … 4 = Rio Bonito)
+  var nom = D.camadas.prof[k + 1] - D.camadas.prof[k], po = D.geo.pocos[D.camadas.nomes[k]], v = 0;
+  if (po && po.usar) v += po.gx * (x - D.geo.centro[0]) / 1000 + po.gy * (y - D.geo.centro[1]) / 1000;   // tendência MEDIDA nos poços (só onde R² ≥ 0,5)
+  return v + PAR.amp[k] * nom * campoLocal(k, x, y);                                                       // variação local: HIPÓTESE
+}
+var FALHAS = (function () {                       // falhas da CPRM ≥ lmin, com os segmentos de cada uma
+  var m = {}, o = [];
+  D.estruturas.forEach(function (e) {
+    if (e[4] !== 0 || e[6] < PAR.lmin) return;
+    if (!m[e[5]]) { m[e[5]] = { L: e[6], segs: [], bb: [1e12, 1e12, -1e12, -1e12] }; o.push(m[e[5]]); }
+    var f = m[e[5]]; f.segs.push(e);
+    f.bb = [Math.min(f.bb[0], e[0], e[2]), Math.min(f.bb[1], e[1], e[3]), Math.max(f.bb[2], e[0], e[2]), Math.max(f.bb[3], e[1], e[3])];
+  });
+  return o;
+})();
+function deslocamento(x, y) {                     // deslocamento vertical HIPOTÉTICO (m, + = o contato desce) das falhas no ponto (x, y)
+  if (EST.rej <= 0) return 0;
+  var des = 0, R3 = PAR.env * 3;
+  FALHAS.forEach(function (f) {
+    if (x < f.bb[0] - R3 || x > f.bb[2] + R3 || y < f.bb[1] - R3 || y > f.bb[3] + R3) return;
+    var melhor = 1e30, ds = 0, u = 0;
+    f.segs.forEach(function (e) {
+      var fx = e[2] - e[0], fy = e[3] - e[1], l2 = fx * fx + fy * fy || 1, t = Math.min(1, Math.max(0, ((x - e[0]) * fx + (y - e[1]) * fy) / l2));
+      var dx = x - (e[0] + fx * t), dy = y - (e[1] + fy * t), d2 = dx * dx + dy * dy;
+      if (d2 < melhor) { melhor = d2; ds = (fx * (y - e[1]) - fy * (x - e[0]) > 0 ? 1 : -1) * Math.sqrt(d2); u = e[7] + (e[8] - e[7]) * t; }
+    });
+    var T = EST.rej * Math.sqrt(Math.max(0, 4 * u * (1 - u))) * Math.min(1, f.L / PAR.lsat);
+    des += (EST.flip ? -1 : 1) * T * 0.5 * Math.tanh(ds / PAR.arrasto) * Math.exp(-(ds / PAR.env) * (ds / PAR.env));
+  });
+  return des;
+}
+function contatos(x, y, z, t, des, vari) {        // cotas dos 6 contatos (0 = relevo … 5 = base do Rio Bonito)
+  var c = [z], acum = 0, m;
+  for (m = 1; m < 6; m++) {
+    var nom = t - D.camadas.prof[m];
+    if (vari) acum += variacao(m - 1, x, y);
+    var w = vari ? suave((z - nom) / PAR.w_prof) : 0;    // perto da superfície o contato segue o mapa; a variação só cresce com a profundidade
+    var v = Math.min(nom - acum * w - des, z);
+    if (m > 1 && c[m - 1] < z) v = Math.min(v, c[m - 1] - 3);
+    c.push(v);
+  }
+  return c;
+}
+function cruzamentos(pts, A) {                    // estruturas CPRM que cortam a linha: { sm, px, py, e, lado }
+  var o = [];
+  D.estruturas.forEach(function (e) {
+    for (var k = 0; k < pts.length - 1; k++) {
+      var t = cruza(pts[k], pts[k + 1], [e[0], e[1]], [e[2], e[3]]);
+      if (t === null) continue;
+      var vx = pts[k + 1][0] - pts[k][0], vy = pts[k + 1][1] - pts[k][1], sm = A.cum[k] + t * Math.hypot(vx, vy);
+      var dup = false; o.forEach(function (q) { if (q.e[5] === e[5] && q.e[4] === e[4] && Math.abs(q.sm - sm) < 40) dup = true; });
+      if (dup) continue;
+      o.push({ sm: sm, px: pts[k][0] + vx * t, py: pts[k][1] + vy * t, e: e, lado: ((e[2] - e[0]) * vy - (e[3] - e[1]) * vx > 0) !== EST.flip ? 1 : -1 });
+    }
+  });
+  return o;
+}
+function rejeitoDe(q) {                           // rejeito HIPOTÉTICO (m) no ponto onde a falha q cruza a linha (só para o rótulo)
+  var e = q.e; if (e[4] !== 0 || e[6] < PAR.lmin || EST.rej <= 0) return 0;
+  var fx = e[2] - e[0], fy = e[3] - e[1], tf = Math.min(1, Math.max(0, ((q.px - e[0]) * fx + (q.py - e[1]) * fy) / (fx * fx + fy * fy || 1)));
+  var u = e[7] + (e[8] - e[7]) * tf;
+  return EST.rej * Math.sqrt(Math.max(0, 4 * u * (1 - u))) * Math.min(1, e[6] / PAR.lsat);
+}
+
 function calcular(pts, passoMin, corredor, ligado) {
   var A = amostrar(pts, passoMin), n = A.s.length, sk = A.s.map(function (v) { return v / 1000; });
+  var cz = cruzamentos(pts, A);
   var terr = [], til = [], cont = [[], [], [], [], [], []], i, m;
   for (i = 0; i < n; i++) {
-    var z = relevo(A.X[i], A.Y[i]), t = plano(A.X[i], A.Y[i]);
+    var z = relevo(A.X[i], A.Y[i]), t = plano(A.X[i], A.Y[i]), des = deslocamento(A.X[i], A.Y[i]);
     terr.push(z); til.push(t);
-    for (m = 0; m < 6; m++) cont[m].push(m === 0 ? z : Math.min(t - D.camadas.prof[m], z));
+    var c = contatos(A.X[i], A.Y[i], z, t, des, ligado.var);
+    for (m = 0; m < 6; m++) cont[m].push(c[m]);
   }
   var saida = { A: A, sk: sk, terr: terr, bandas: [], ymin: 1e9, ymax: -1e9 };
   for (m = 0; m < 5; m++) saida.bandas.push(banda(sk, cont[m], cont[m + 1]));
@@ -131,17 +210,19 @@ function calcular(pts, passoMin, corredor, ligado) {
     return banda(sk, terr, base, mask);
   });
   for (i = 0; i < n; i++) { saida.ymin = Math.min(saida.ymin, cont[5][i]); saida.ymax = Math.max(saida.ymax, terr[i]); }
-  // estruturas CPRM que cortam a linha
+  // membros: contatos internos do Rio Bonito (3 membros) e do Irati (2), em fração da espessura da unidade
+  saida.mem = { rb: [[], []], ir: [[]] };
+  var fr = PAR.membros_rb, a1 = fr[0][1], a2 = fr[0][1] + fr[1][1], fi = PAR.membros_ir[0][1];
+  for (i = 0; i < n; i++) {
+    saida.mem.rb[0].push(cont[4][i] - a1 * (cont[4][i] - cont[5][i])); saida.mem.rb[1].push(cont[4][i] - a2 * (cont[4][i] - cont[5][i]));
+    saida.mem.ir[0].push(cont[2][i] - fi * (cont[2][i] - cont[3][i]));
+  }
+  // estruturas CPRM que cortam a linha: [km, relevo, base, rejeito, lado]
   saida.estr = [[], []];
   if (ligado.est) {
-    D.estruturas.forEach(function (e) {
-      for (var k = 0; k < pts.length - 1; k++) {
-        var t = cruza(pts[k], pts[k + 1], [e[0], e[1]], [e[2], e[3]]);
-        if (t === null) continue;
-        var sm = A.cum[k] + t * Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]);
-        var px = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, py = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t;
-        saida.estr[e[4]].push([sm / 1000, relevo(px, py)]);
-      }
+    cz.forEach(function (q) {
+      var idx = Math.min(n - 1, Math.round(q.sm / A.L * (n - 1)));
+      saida.estr[q.e[4]].push([q.sm / 1000, relevo(q.px, q.py), cont[5][idx] - 30, rejeitoDe(q), q.lado]);
     });
   }
   // pontos projetados na seção (dentro do corredor)
@@ -166,7 +247,7 @@ var PRESETS = [['Traçados prontos…', null], ['Horizontal (O↔L)', P.horizont
   .concat(D.tracados.map(function (t) { return [t[0], t[1]]; }));
 var EST = { slots: [{ ativo: true, pts: P.horizontal.map(function (p) { return p.slice(); }) }, { ativo: false, pts: P.vertical.map(function (p) { return p.slice(); }) }],
   desenhando: null, antes: null, fundo: 'sat', ve: 0, corredor: 250, igual: true, tema: 'escuro',
-  ligado: { campo: true, geoq: true, est: true } };
+  ligado: { campo: true, geoq: true, est: true, mem: true, var: true }, rej: 10, flip: false };
 var gd = document.getElementById('plot'), infoEl = document.getElementById('info');
 var IMG = {}, cache = [null, null];
 
@@ -217,10 +298,18 @@ function tracoSecao(slot, r) {
   for (i = 0; i < 5; i++) t.push(base({ type: 'scatter', mode: 'lines', x: r ? r.bandas[i].x : [], y: r ? r.bandas[i].y : [], fill: 'toself', fillcolor: D.camadas.cores[i], line: { width: 0 }, name: D.camadas.nomes[i], legendgroup: 'l' + i, showlegend: primeira, hoveron: 'fills', hoverinfo: 'name' }));
   t.push(base({ type: 'scatter', mode: 'lines', x: r ? r.quat.x : [], y: r ? r.quat.y : [], fill: 'toself', fillcolor: D.quat.cor, line: { width: 0 }, name: 'Depósito quaternário', legendgroup: 'q', showlegend: primeira, hoveron: 'fills', hoverinfo: 'name' }));
   CLASSES.forEach(function (c, k) { t.push(base({ type: 'scatter', mode: 'lines', x: r ? r.classes[k].x : [], y: r ? r.classes[k].y : [], fill: 'toself', fillcolor: c.c, line: { width: 0.6, color: c.c }, name: c.n, legendgroup: c.k, showlegend: primeira, hoveron: 'fills', hoverinfo: 'name' })); });
+  var linhaMem = EST.tema === 'claro' ? 'rgba(20,30,50,.5)' : 'rgba(255,255,255,.6)', mm = r && EST.ligado.mem;
+  function membro(y, txt, nome, mostrar) {
+    return base({ type: 'scatter', mode: 'lines', x: mm ? r.sk : [], y: mm ? y : [], line: { color: linhaMem, width: 1, dash: 'dot' }, text: mm ? r.sk.map(function () { return txt; }) : [], hoverinfo: 'text', name: nome, legendgroup: 'mem', showlegend: primeira && mostrar });
+  }
+  var fm = PAR.membros_rb, fi = PAR.membros_ir, linha = function (n) { return L('Rio Bonito: ', 'Rio Bonito: ') + n; };
+  t.push(membro(mm ? r.mem.rb[0] : [], 'Rio Bonito · ' + fm[0][0] + ' ▲ / ' + fm[1][0] + ' ▼ ' + L('(membros: proporção do relatório Criciúma — hipótese)', '(members: Criciúma report proportions — hypothesis)'), L('Membros (hipótese)', 'Members (hypothesis)'), true));
+  t.push(membro(mm ? r.mem.rb[1] : [], 'Rio Bonito · ' + fm[1][0] + ' ▲ / ' + fm[2][0] + ' ▼ ' + L('(membros: proporção do relatório Criciúma — hipótese)', '(members: Criciúma report proportions — hypothesis)'), '', false));
+  t.push(membro(mm ? r.mem.ir[0] : [], 'Irati · ' + fi[0][0] + ' ▲ / ' + fi[1][0] + ' ▼ ' + L('(Costa, 2015; proporção — hipótese)', '(Costa, 2015; proportion — hypothesis)'), '', false));
   t.push(base({ type: 'scatter', mode: 'lines', x: r ? r.sk : [], y: r ? r.terr : [], line: { color: co.terreno, width: 1.6 }, name: 'Relevo', legendgroup: 'rel', showlegend: primeira, hoverinfo: 'y', hovertemplate: L('Cota %{y:.0f} m<extra>Relevo</extra>', 'Elevation %{y:.0f} m<extra>Terrain</extra>') }));
   [['Falha (CPRM)', COR_FALHA, 0], ['Fratura (CPRM)', COR_FRATURA, 1]].forEach(function (f) {
     var xs = [], ys = [], tx = [], sz = [];
-    if (r) r.estr[f[2]].forEach(function (p) { xs.push(p[0], p[0], null); ys.push(p[1], p[1] - 260, null); tx.push(L(f[0], f[0] === 'Falha (CPRM)' ? 'Fault (CPRM)' : 'Fracture (CPRM)') + ' · ' + p[0].toFixed(2) + ' km', '', ''); sz.push(8, 0, 0); });
+    if (r) r.estr[f[2]].forEach(function (p) { var fz = f[2] === 1; xs.push(p[0], p[0], null); ys.push(p[1], fz ? p[1] - 260 : p[2], null); tx.push(L(f[0], f[0] === 'Falha (CPRM)' ? 'Fault (CPRM)' : 'Fracture (CPRM)') + ' · ' + p[0].toFixed(2) + ' km' + (p[3] > 0 ? L(' · rejeito hipotético ≈ ' + p[3].toFixed(0) + ' m (bloco ' + (p[4] > 0 ? 'à frente' : 'atrás') + ' abatido)', ' · hypothetical throw ≈ ' + p[3].toFixed(0) + ' m (' + (p[4] > 0 ? 'forward' : 'rear') + ' block down)') : ''), '', ''); sz.push(8, 0, 0); });
     t.push(base({ type: 'scatter', mode: 'lines+markers', x: xs, y: ys, text: tx, hoverinfo: 'text', line: { color: f[1], width: 2, dash: 'dot' }, marker: { color: f[1], symbol: 'triangle-down', size: sz }, name: f[0], legendgroup: 'e' + f[2], showlegend: primeira }));
   });
   function pontos(lista, nome, cor, grupo, fn) {
@@ -300,6 +389,8 @@ function mostrarInfo() {
     h = '<b>' + L('Desenhando ', 'Drawing ') + LETRAS[s][0] + '–' + LETRAS[s][1] + '</b> <span class="dica">' + L('clique no mapa para marcar o ponto ', 'click the map to mark point ') + (n === 0 ? LETRAS[s][0] : n === 1 ? LETRAS[s][1] : (en() ? '#' + (n + 1) : (n + 1) + 'º')) + L(' · duplo clique ou Enter conclui (mínimo 2 pontos) · Esc cancela', ' · double-click or Enter to finish (at least 2 points) · Esc cancels') + '</span>';
   } else {
     [0, 1].forEach(function (s) { if (EST.slots[s].ativo && cache[s]) h += '<span style="color:' + COR_SLOT[s] + '"><b>' + LETRAS[s][0] + '–' + LETRAS[s][1] + '</b></span> ' + km(cache[s].A.L / 1000) + ' · ' + pad3(azimute(EST.slots[s].pts[0], EST.slots[s].pts.slice(-1)[0])) + '°  ' ; });
+    var rb = D.geo.pocos['Rio Bonito'];
+    h += '<span class="dica">' + L('Modelo: espessuras seguem a tendência dos poços' + (rb ? ' (Rio Bonito engrossa p/ E–NE, R² ' + String(rb.r2).replace('.', ',') + ', n=' + rb.n + ')' : '') + ' + variação local HIPOTÉTICA · membros pela proporção do relatório Criciúma/Costa (2015) · rejeito das falhas é HIPÓTESE (sem medida)', 'Model: thicknesses follow the well trend' + (rb ? ' (Rio Bonito thickens to E–NE, R² ' + rb.r2 + ', n=' + rb.n + ')' : '') + ' + HYPOTHETICAL local variation · members by Criciúma report/Costa (2015) proportions · fault throw is a HYPOTHESIS (not measured)') + '</span>';
     h += '<span class="dica">' + L('Arraste os círculos no mapa para mudar a linha · roda do mouse aproxima · duplo clique restaura a vista · sobre a seção, passe o mouse para ver unidade e cota', 'Drag the circles on the map to change the line · mouse wheel zooms · double-click resets the view · hover the section to read the unit and elevation') + '</span>';
   }
   infoEl.innerHTML = h;
@@ -383,6 +474,8 @@ document.getElementById('mostra1').onchange = function () { concluir(); EST.slot
 document.querySelectorAll('.fundo').forEach(function (b) { b.onclick = function () { EST.fundo = b.dataset.f; document.querySelectorAll('.fundo').forEach(function (x) { x.classList.toggle('ativo', x === b); }); pedir(false); }; });
 document.querySelectorAll('.cam').forEach(function (b) { b.onclick = function () { b.classList.toggle('ativo'); EST.ligado[b.dataset.m] = b.classList.contains('ativo'); pedir(false); }; });
 document.querySelectorAll('.tema').forEach(function (b) { b.onclick = function () { EST.tema = b.dataset.t; document.body.classList.toggle('claro', EST.tema === 'claro'); document.querySelectorAll('.tema').forEach(function (x) { x.classList.toggle('ativo', x === b); }); pedir(false); }; });
+document.getElementById('rej').onchange = function () { EST.rej = +this.value; pedir(false); };
+document.getElementById('flip').onclick = function () { EST.flip = !EST.flip; this.classList.toggle('ativo', EST.flip); pedir(false); };
 document.getElementById('corredor').onchange = function () { EST.corredor = +this.value; pedir(false); };
 document.getElementById('ve').onchange = function () { EST.ve = +this.value; pedir(false); };
 document.getElementById('igual').onchange = function () { EST.igual = this.checked; pedir(false); };
