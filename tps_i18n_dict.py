@@ -485,3 +485,7 @@ DICT.update({
     "Papéis (hipótese)": "Roles (hypothesis)",
     "Hipótese conceitual do sistema petrolífero da Bacia do Paraná: Irati gerador, Rio Bonito reservatório, folhelhos e soleiras como selo. Não é dado de Taió.": "Conceptual hypothesis of the Paraná Basin petroleum system: Irati as source rock, Rio Bonito as reservoir, shales and sills as seal. Not Taió data.",
 })
+
+DICT.update({
+    "Mergulho, variação lateral de espessura e deslocamento das falhas vêm do modelo de camadas do projeto (rejeito hipotético); espessuras e profundidades seguem esquemáticas.": "Dip, lateral thickness variation and fault offset come from the project's layer model (hypothetical throw); thicknesses and depths remain schematic.",
+})
